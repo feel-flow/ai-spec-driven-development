@@ -14,8 +14,16 @@
     "02-design/DOMAIN.md": "ddf558132d593c780c2973692d4facf9b049039e6970381c16b342aabc9d9843",
     "02-design/ARCHITECTURE.md": "f5599619de84ec821022b2b66577219e889104a23a40831a15c67965e8768111",
     "03-implementation/PATTERNS.md": "fc753bf513c3116520c405c4011119bd0eaee3e418025dee871ac5e8a443564e",
-    "04-quality/TESTING.md": "48b7c9f3fa9c942420be1483ac6ecd46cd970aba796952a2a06089caff18e40f",
+    "04-quality/TESTING.md": "a9ba5e3a345bc8750351246ee8f756f3bca01ebe464688e34a7f5f22ddc367ba",
     "05-operations/DEPLOYMENT.md": "924d45afe5808dcf97f68bbc37f9304447ad055d366d8d74c7731eecae1d2a63",
     "SOURCE_LICENSE.txt": "f3ea7ac89bd824d39509a2b10a5515cb9e2a39c4bb7aaa5cc76e4d149d55f7b6"
+  },
+  "supplements": {
+    "04-quality/TESTING.md": {
+      "commit": "7f82642fa65033760b36a3e3740b867680be35c5",
+      "section": "検査を絞った効果と検出力を確かめる",
+      "baseSha256": "48b7c9f3fa9c942420be1483ac6ecd46cd970aba796952a2a06089caff18e40f",
+      "sectionSha256": "1ade3569a55d708bec0baf497f14b061f45e24db279f49be7a7b939769074513"
+    }
   }
 }
