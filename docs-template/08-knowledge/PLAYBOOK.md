@@ -3,7 +3,7 @@ title: "PLAYBOOK"
 version: "1.80.0"
 status: "approved"
 created: "2026-03-10"
-updated: "2026-11-01"
+updated: "2026-12-14"
 owner: "@fffokazaki"
 changeImpact: "medium"
 ace_entry_count: 88
@@ -281,7 +281,7 @@ Markdown の anchor はラベル側ではなく URL 側の `#section` だけが�
 
 | Category | tooling | Origin | PR #403 / Issue #402 |
 | Date | 2026-05-07 |
-| Helpful | 0 | Harmful | 0 |
+| Helpful | 1 | Harmful | 0 |
 | Status | active |
 
 見出しなどのマーカーを目印にファイルを書き換える自動生成ツールは、そのマーカー文字列を説明として本文に含む文書を破壊し、結果は valid な Markdown のままなので型検査やテストでは検出できない（`## Linked from` を本文で説明していた OBSIDIAN_GUIDE.md が 379 行から 26 行に切断され、約 3 ヶ月気付かれなかった）。backlinks・TOC・changelog などの自動更新ツールを設計・導入するときに当てはまる。マーカーは HTML コメントの begin/end ペアのように本文に出にくい形にして揃わないファイルはスキップし、マーカーを含む golden file のテストと dry-run を通してから hook に組み込む。
@@ -1359,6 +1359,7 @@ Issue #509 は「DECISION_TREE.md の 2 箇所は PR #508 で修正済み」と�
 
 #### カウンター更新
 
+- ACE-020: Helpful 0→1（PR #626 で追加元と挿入先のコード例に見出しが現れる場合をテストし、本文の見出しだけを使うようにした）
 - ACE-578-1: Helpful 3→4（PR #612 で 3 文書の version・updated・changeImpact・版付き Changelog を 1 セットでそろえた）
 - ACE-447-2: Helpful 2→3（PR #612 で配布物内のリンクを配布ツリー内に収めた。ACE-612-6 の起点）
 - ACE-505-1: Helpful 1→2（PR #612 で社内メモから転記した主張を公開テンプレートの実体で再検証し、環境固有情報を落とした）
