@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -55,6 +56,48 @@ function fixture() {
   return { source, target, ref: 'release-fixture', commit, prefix };
 }
 describe('固定コミットからのテンプレート直接配布', () => {
+  const testing = '04-quality/TESTING.md';
+  const excerpt = '### 検査を絞った効果と検出力を確かめる\n\n比較例 $&\n';
+  function supplementFixture(content = excerpt) {
+    const f = fixture();
+    const name = f.prefix + '/docs-template/' + testing;
+    const base = '---\ntitle: "TESTING"\nversion: "1.5.0"\nupdated: "2026-10-17"\nchangeImpact: "medium"\n---\n\n元の説明\n\n## Changelog\n\n履歴\n';
+    put(f.source, name, base);
+    git(f.source, 'add', '.'); git(f.source, 'commit', '-m', 'base');
+    const commit = git(f.source, 'rev-parse', 'HEAD');
+    put(f.source, name, '別の説明\n\n' + content + '\n## ゲート起動の終了コードを保持する\n\n別の節\n');
+    put(f.source, f.prefix + '/docs-template/MASTER.md', '別の変更');
+    git(f.source, 'add', '.'); git(f.source, 'commit', '-m', 'supplement');
+    return { ...f, base, ref: commit, commit, testingSupplement: git(f.source, 'rev-parse', 'HEAD') };
+  }
+  it('追加節だけを固定して計画・出力・再検証し、他の文書は基準版を保つ', () => {
+    const f = supplementFixture();
+    const args = [fileURLToPath(new URL('./export-toolkit-templates.mjs', import.meta.url)),
+      '--source', f.source, '--target', f.target, '--ref', f.ref, '--commit', f.commit, '--testing-supplement', f.testingSupplement];
+    const run = (...flags: string[]) => JSON.parse(execFileSync(process.execPath, [...args, ...flags], { env, encoding: 'utf8' }));
+    const plan = run();
+    const digest = (text: string) => createHash('sha256').update(text).digest('hex');
+    expect(plan.supplements[testing]).toMatchObject({ commit: f.testingSupplement, baseSha256: digest(f.base), sectionSha256: digest(excerpt) });
+    const reviewed = path.join(temp(), 'review.json');
+    fs.writeFileSync(reviewed, JSON.stringify(plan));
+    run('--apply', '--review-plan', reviewed);
+    expect(run('--check')).toMatchObject({ matches: true, supplements: plan.supplements });
+    const read = (file: string) => fs.readFileSync(path.join(f.target, 'docs-template', file), 'utf8');
+    expect(read('MASTER.md')).toBe('source MASTER.md\n');
+    expect(read(testing)).toContain('元の説明\n\n' + excerpt + '\n## Changelog\n\n### [1.6.0]');
+    expect(read(testing)).toContain('version: "1.6.0"');
+    expect(JSON.parse(read('.template-source.json')).files[testing]).toBe(digest(read(testing)));
+    expect(verify(prepare({ ...f, testingSupplement: undefined })).matches).toBe(false);
+    put(f.target, 'docs-template/' + testing, '手編集');
+    expect(verify(prepare(f)).mismatches).toEqual(['docs-template/' + testing]);
+  });
+  it('追加元が可変の参照、節の欠落・重複、別の節の混入を拒む', () => {
+    const f = supplementFixture();
+    expect(() => prepare({ ...f, testingSupplement: 'HEAD' })).toThrow(/full testing supplement/);
+    expect(() => prepare({ ...f, testingSupplement: f.commit })).toThrow(/Missing or duplicate/);
+    expect(() => prepare(supplementFixture(excerpt + excerpt))).toThrow(/Missing or duplicate/);
+    expect(() => prepare(supplementFixture(excerpt + '\n### 別の節\n'))).toThrow(/boundaries/);
+  });
   it('symlink経由のCLIでも計画・出力・実ファイル不一致を判定する', (ctx) => {
     ctx.skip(!FILE_SYMLINK.supported, FILE_SYMLINK.reason);
     const f = fixture(), cli = path.join(temp(), 'export-alias.mjs');

@@ -1,11 +1,11 @@
 ---
 title: "TESTING"
-version: "1.5.1"
+version: "1.6.0"
 status: "draft"
 owner: "@your-github-handle"
 created: "YYYY-MM-DD"
 updated: "2026-12-14"
-changeImpact: "low"
+changeImpact: "medium"
 ---
 
 # TESTING.md - テスト戦略ガイド
@@ -792,7 +792,7 @@ echo "変異適用: OK"       # 報告には検査結果と並べてこの成否
 
 ## Changelog
 
-### [1.5.1] - 2026-12-14
+### [1.6.0] - 2026-12-14
 
 - 直接配布版では、検査範囲を絞った効果と検出力を確かめる節を ff-dev-toolkit の更新から取り込んだ。
 
