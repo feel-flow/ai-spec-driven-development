@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -56,7 +57,47 @@ function blob(source, commit, relative) {
   assert(/^100(?:644|755) blob [0-9a-f]+\t/.test(entry), `Missing or non-file source: ${relative}`);
   return git(source, 'show', `${commit}:${relative}`);
 }
-export function prepare({ source, target, ref, commit }) {
+// #625: 直接配布版 1.5.0 へゲート評価の節だけを取り込む。通常の一括出力は変更しない。
+function addGateEvaluation(files, source, revision) {
+  assert(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(revision), 'Provide the full testing supplement commit');
+  assert(gitText(source, 'rev-parse', '--verify', revision + '^{commit}') === revision, 'Expected a supplement commit');
+  const name = '04-quality/TESTING.md';
+  const path = PREFIX + '/docs-template/' + name;
+  const base = files.get(name).toString('utf8');
+  const updated = blob(source, revision, path).toString('utf8');
+  const section = '検査を絞った効果と検出力を確かめる';
+  // 通常の一括出力は Node.js 単体で動くよう、節を追加するときだけ読み込む。
+  const MarkdownIt = createRequire(import.meta.url)('markdown-it');
+  const parser = new MarkdownIt('commonmark');
+  function headings(text) {
+    const tokens = parser.parse(text, {});
+    return tokens.flatMap((token, i) => token.type === 'heading_open' && token.level === 0
+      ? [{ tag: token.tag, text: tokens[i + 1].content, line: token.map[0] }] : []);
+  }
+  const original = headings(base), titles = headings(updated);
+  const matches = title => title.text === section;
+  assert(!original.some(matches) && titles.filter(matches).length === 1, 'Missing or duplicate testing section');
+  const index = titles.findIndex(matches);
+  const start = titles[index], end = titles[index + 1];
+  assert(start.tag === 'h3' && end?.tag === 'h2' && end.text === 'ゲート起動の終了コードを保持する',
+    'Unexpected testing section boundaries');
+  const lines = updated.split('\n').slice(start.line, end.line);
+  assert(lines[0] === '### ' + section && lines.slice(1).join('').trim(), 'Incomplete testing section');
+  const excerpt = lines.join('\n').trimEnd() + '\n';
+  const previous = 'version: "1.5.0"';
+  const changelogs = original.filter(title => title.tag === 'h2' && title.text === 'Changelog');
+  const output = base.split('\n');
+  assert(base.startsWith('---\ntitle: "TESTING"\n' + previous + '\n') &&
+    base.includes('\nupdated: "2026-10-17"\nchangeImpact: "medium"\n---\n') &&
+    changelogs.length === 1 && output[changelogs[0].line] === '## Changelog', 'Expected the original TESTING 1.5.0 structure');
+  const note = '### [1.6.0] - 2026-12-14\n\n- 直接配布版では、検査範囲を絞った効果と検出力を確かめる節を ff-dev-toolkit の更新から取り込んだ。\n';
+  output.splice(changelogs[0].line, 1, excerpt, '## Changelog', '', note.trimEnd());
+  const result = output.join('\n').replace(previous, 'version: "1.6.0"')
+    .replace('updated: "2026-10-17"', 'updated: "2026-12-14"');
+  files.set(name, Buffer.from(result));
+  return { [name]: { commit: revision, section, baseSha256: hash(base), sectionSha256: hash(excerpt) } };
+}
+export function prepare({ source, target, ref, commit, testingSupplement }) {
   assert(typeof ref === 'string' && ref && !ref.startsWith('-') && !/[\x00-\x20]/.test(ref), 'A source ref or tag is required');
   assert(typeof commit === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit), 'Provide the full expected source commit');
   source = repository(source, 'feelflow-plugins');
@@ -68,19 +109,22 @@ export function prepare({ source, target, ref, commit }) {
   assert(plugin.name === 'ff-dev-toolkit' && typeof plugin.version === 'string' && typeof plugin.license === 'string', 'Invalid source plugin metadata');
   const files = new Map(FILES.map(name => [name, blob(source, commit, `${PREFIX}/docs-template/${name}`)]));
   files.set(LICENSE, blob(source, commit, `${PREFIX}/LICENSE`));
+  const supplements = testingSupplement === undefined ? null : addGateEvaluation(files, source, testingSupplement);
   const provenance = {
     schemaVersion: 1,
     source: { repository: 'feel-flow/feelflow-plugins', ref, commit, plugin: 'ff-dev-toolkit', version: plugin.version, license: plugin.license },
     // これはGit由来の証拠であり、Releaseの公開や配布完了を証明するフィールドではない。
     files: Object.fromEntries([...files].map(([name, value]) => [name, hash(value)])),
+    ...(supplements && { supplements }),
   };
   files.set(METADATA, Buffer.from(json(provenance)));
   const entries = [...files].map(([name, value]) => ({ path: `docs-template/${name}`, before: currentHash(target, name), after: hash(value) }));
-  return { target, files, provenance, review: { schemaVersion: 1, source: provenance.source, entries } };
+  return { target, files, provenance, review: { schemaVersion: 1, source: provenance.source, ...(supplements && { supplements }), entries } };
 }
 export function verify(prepared) {
   const mismatches = prepared.review.entries.filter(entry => currentHash(prepared.target, entry.path.slice('docs-template/'.length)) !== entry.after).map(entry => entry.path);
-  return { matches: mismatches.length === 0, mismatches, source: prepared.provenance.source };
+  const { source, supplements } = prepared.provenance;
+  return { matches: mismatches.length === 0, mismatches, source, ...(supplements && { supplements }) };
 }
 export function applyExport(prepared, reviewed) {
   assert(JSON.stringify(reviewed) === JSON.stringify(prepared.review), 'Reviewed plan differs from source or target; inspect a fresh plan before applying');
@@ -117,10 +161,12 @@ export function main(args) {
   let mode = 'plan', reviewPath;
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
-    if (['--source', '--target', '--ref', '--commit', '--review-plan'].includes(flag)) {
+    if (['--source', '--target', '--ref', '--commit', '--review-plan', '--testing-supplement'].includes(flag)) {
       const value = args[++i];
       assert(value && !value.startsWith('--'), `${flag} requires a value`);
-      if (flag === '--review-plan') reviewPath = value; else options[flag.slice(2)] = value;
+      if (flag === '--review-plan') reviewPath = value;
+      else if (flag === '--testing-supplement') options.testingSupplement = value;
+      else options[flag.slice(2)] = value;
     } else if (['--apply', '--check'].includes(flag)) {
       assert(mode === 'plan', 'Choose --apply or --check');
       mode = flag.slice(2);

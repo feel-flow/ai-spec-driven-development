@@ -1,15 +1,15 @@
 ---
 id: template-export
 title: ff-dev-toolkit正本からのテンプレート直接配布
-version: 1.1.1
+version: 1.2.0
 status: active
 created: 2026-09-08
-updated: 2026-10-17
+updated: 2026-12-14
 owner: feel-flow
 tags: [asdd, templates, distribution]
 references:
   - docs/DESIGN_PRINCIPLES.md
-changeImpact: low
+changeImpact: medium
 visibility: public
 ---
 
@@ -83,6 +83,14 @@ node scripts/export-toolkit-templates.mjs \
 - **`--check` を品質ゲートに入れない**: `--check` は正本の checkout を必要とし、`quality:local` の前提（このリポジトリだけで完結する）を崩すため、ゲートには入れない。記録の SHA だけと照合する形も、`/ace-refine` の昇格のような正当な手編集まで止めるため採らない。手編集は出力前の計画の差分（手順 4）で確認する
 - **出力した文書が参照する初期セット外の文書**: 正本の MASTER.md は `08-knowledge/README.md`（証跡文書の置き場の定義）を参照するが、このリポジトリの `docs-template/` には無い。直接利用の配布元は MASTER.md 冒頭の ff-dev-toolkit で、そこには在るためリンク切れではない。このリポジトリで使う必要が出たら、その時点で正本からコピーする
 
+### テスト戦略に評価例を追加した版の再現
+
+[Issue #625](https://github.com/feel-flow/ai-spec-driven-development/issues/625) では、基準版の TESTING 1.5.0 に「検査を絞った効果と検出力を確かめる」だけを取り込み、直接配布版を 1.6.0 にした。ほかの 6 文書とライセンスは基準版のまま。ワークフロー原則は 7 文書の対象外なので、別途レビューする。
+
+この版を再現するには、正本の checkout に両方のコミットを用意し、このリポジトリで `npm ci` を実行する。評価例を取り込むときだけ `markdown-it` でコード例と実際の見出しを区別する。上の計画・出力・照合のすべてで、`--ref` と `--commit` に基準版の `aba5a3fa45375c9fc74f257b3d7a7edf5c790a93` を指定し、`--testing-supplement 7f82642fa65033760b36a3e3740b867680be35c5` を加える。省略すると基準版だけが出力され、追加した節が失われる。次の一括更新では、この内容が正本に残っていることを確認してからオプションを外す。
+
+`.template-source.json` の `source` は基準版を示す。`supplements` には追加元のコミット、節名、基準文書と追加節の SHA-256 を記録する。節は見出しから末尾の改行 1 つまでを含む。`files` は出力後のハッシュを示す。
+
 ### 出力の記録
 
 | 日付       | 正本のコミット                             | プラグイン版 | 備考                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -90,6 +98,7 @@ node scripts/export-toolkit-templates.mjs \
 | 2026-09-08 | `5dd43c160342c3c8044de1cebdba145e314017f1` | 0.92.0       | 初回出力（[Issue #525](https://github.com/feel-flow/ai-spec-driven-development/issues/525)）                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-10-17 | `2a8bd46e9d68f933478c52b8c298cf722551e9a2` | 0.153.0      | 候補の検証。0.153.0 は出力元コミット時点の `plugin.json` の値で、公開済みの v0.153.0 はこの出力内容を含まない（含むのは次のリリース）。リリース後は `git merge-base --is-ancestor 2a8bd46e <リリースのコミット>` で取り込まれたことを確かめ、リリースのコミットから出力し直す（`.template-source.json` の commit / version だけが変わる見込み。`.template-source.json` 自身も照合対象なので、別コミットを指定した `--check` は一致しない）。4 文書の手編集を正本へ反映してから出力（feelflow-plugins の bundle #2137 / #2167） |
 | 2026-10-17 | `aba5a3fa45375c9fc74f257b3d7a7edf5c790a93` | 0.154.0      | v0.154.0 リリース対象の固定コミットから再出力。PATTERNS / TESTING と manifest を更新し、ERRORS / FALLBACK および兄弟文書・同梱スキルの安全化は同じ Issue #586 の PR で手動移植する。公開確認の証跡は [Issue #586](https://github.com/feel-flow/ai-spec-driven-development/issues/586) の完了報告へ記録する。                                                                                                                                                                                                                   |
+| 2026-12-14 | `7f82642fa65033760b36a3e3740b867680be35c5` | 0.154.0 基準 | 候補の検証。`--commit` は `aba5a3fa…`、`--testing-supplement` は左記の `7f82642f…`。TESTING の評価例だけを追加。追加元はプラグインのリリースを示さない。                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## 直接利用者の読み方
 
@@ -98,6 +107,10 @@ node scripts/export-toolkit-templates.mjs \
 スキルの導入、Hookの対応、文書検索、書籍の改訂・公開は、静的テンプレートの出力だけでは完了しない。それぞれの配布版と実際の動作・公開状態を確認する。
 
 ## Changelog
+
+### [1.2.0] - 2026-12-14
+
+- テスト戦略の評価例だけを別のコミットから取り込み、再現・照合する手順を追加した。
 
 ### [1.1.1] - 2026-10-17
 
