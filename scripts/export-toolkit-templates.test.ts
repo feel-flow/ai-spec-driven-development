@@ -100,6 +100,13 @@ describe('固定コミットからのテンプレート直接配布', () => {
   it.each(['### 別の節', '  ### 別の節', '##\t別の節', '別の節\n===', '別の節\n  ---  '])('別の見出しの混入を拒む %j', (other) => {
     expect(() => prepare(supplementFixture(excerpt + '\n' + other + '\n別の本文\n'))).toThrow(/boundaries/);
   });
+  it('コード例の中の見出しを節の開始・重複・終了と取り違えない', () => {
+    const example = '~~~md\n' + excerpt + '\n## ゲート起動の終了コードを保持する\n~~~\n';
+    expect(() => prepare(supplementFixture(example))).toThrow(/Missing or duplicate/);
+    const content = excerpt + '\n' + example + '\n実際の末尾\n';
+    const prepared = prepare(supplementFixture(content));
+    expect(prepared.files.get(testing).toString()).toContain(content + '\n## Changelog');
+  });
   it('symlink経由のCLIでも計画・出力・実ファイル不一致を判定する', (ctx) => {
     ctx.skip(!FILE_SYMLINK.supported, FILE_SYMLINK.reason);
     const f = fixture(), cli = path.join(temp(), 'export-alias.mjs');

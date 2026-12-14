@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -65,16 +66,24 @@ function addGateEvaluation(files, source, revision) {
   const base = files.get(name).toString('utf8');
   const updated = blob(source, revision, path).toString('utf8');
   const section = '検査を絞った効果と検出力を確かめる';
-  const heading = '### ' + section + '\n';
-  const start = updated.indexOf('\n' + heading) + 1;
-  assert(start > 0 && !base.includes(heading) && updated.split(heading).length === 2, 'Missing or duplicate testing section');
-  const end = updated.indexOf('\n## ゲート起動の終了コードを保持する\n', start);
-  assert(end > start + heading.length, 'Incomplete testing section');
-  const excerpt = updated.slice(start, end).trimEnd() + '\n';
-  // この評価例の本文は段落とリストのみ。字下げやタブ付きの ATX、下線形式も安全側で拒む。
-  const body = excerpt.slice(heading.length);
-  const extraHeading = /^[ \t]*(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$)/m;
-  assert(body.trim() && !extraHeading.test(body), 'Unexpected testing section boundaries');
+  // 通常の一括出力は Node.js 単体で動くよう、節を追加するときだけ読み込む。
+  const MarkdownIt = createRequire(import.meta.url)('markdown-it');
+  const parser = new MarkdownIt('commonmark');
+  function headings(text) {
+    const tokens = parser.parse(text, {});
+    return tokens.flatMap((token, i) => token.type === 'heading_open' && token.level === 0
+      ? [{ tag: token.tag, text: tokens[i + 1].content, line: token.map[0] }] : []);
+  }
+  const titles = headings(updated);
+  const matches = title => title.text === section;
+  assert(!headings(base).some(matches) && titles.filter(matches).length === 1, 'Missing or duplicate testing section');
+  const index = titles.findIndex(matches);
+  const start = titles[index], end = titles[index + 1];
+  assert(start.tag === 'h3' && end?.tag === 'h2' && end.text === 'ゲート起動の終了コードを保持する',
+    'Unexpected testing section boundaries');
+  const lines = updated.split('\n').slice(start.line, end.line);
+  assert(lines[0] === '### ' + section && lines.slice(1).join('').trim(), 'Incomplete testing section');
+  const excerpt = lines.join('\n').trimEnd() + '\n';
   const previous = 'version: "1.5.0"';
   const changelog = '\n## Changelog\n';
   assert(base.startsWith('---\ntitle: "TESTING"\n' + previous + '\n') &&

@@ -25,6 +25,7 @@
   "devDependencies": {
     "@types/node": "24.13.3",
     "husky": "^9.1.0",
+    "markdown-it": "15.0.3",
     "markdownlint-cli2": "^0.24.1",
     "prettier": "3.8.3",
     "typescript": "5.9.3",
