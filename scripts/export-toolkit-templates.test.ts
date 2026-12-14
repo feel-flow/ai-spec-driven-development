@@ -58,10 +58,10 @@ function fixture() {
 describe('固定コミットからのテンプレート直接配布', () => {
   const testing = '04-quality/TESTING.md';
   const excerpt = '### 検査を絞った効果と検出力を確かめる\n\n比較例 $&\n';
-  function supplementFixture(content = excerpt) {
+  function supplementFixture(content = excerpt, intro = '元の説明') {
     const f = fixture();
     const name = f.prefix + '/docs-template/' + testing;
-    const base = '---\ntitle: "TESTING"\nversion: "1.5.0"\nupdated: "2026-10-17"\nchangeImpact: "medium"\n---\n\n元の説明\n\n## Changelog\n\n履歴\n';
+    const base = '---\ntitle: "TESTING"\nversion: "1.5.0"\nupdated: "2026-10-17"\nchangeImpact: "medium"\n---\n\n' + intro + '\n\n## Changelog\n\n履歴\n';
     put(f.source, name, base);
     git(f.source, 'add', '.'); git(f.source, 'commit', '-m', 'base');
     const commit = git(f.source, 'rev-parse', 'HEAD');
@@ -106,6 +106,14 @@ describe('固定コミットからのテンプレート直接配布', () => {
     const content = excerpt + '\n' + example + '\n実際の末尾\n';
     const prepared = prepare(supplementFixture(content));
     expect(prepared.files.get(testing).toString()).toContain(content + '\n## Changelog');
+  });
+  it('基準版のコード例の Changelog を無視し、閉じ忘れや変更履歴の重複を拒む', () => {
+    const example = '~~~md\n## Changelog\n~~~';
+    const prepared = prepare(supplementFixture(excerpt, example));
+    expect(prepared.files.get(testing).toString()).toContain(example + '\n\n' + excerpt + '\n## Changelog');
+    for (const intro of ['~~~md', '## Changelog']) {
+      expect(() => prepare(supplementFixture(excerpt, intro))).toThrow(/original TESTING/);
+    }
   });
   it('symlink経由のCLIでも計画・出力・実ファイル不一致を判定する', (ctx) => {
     ctx.skip(!FILE_SYMLINK.supported, FILE_SYMLINK.reason);

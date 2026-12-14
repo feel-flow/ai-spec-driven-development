@@ -74,9 +74,9 @@ function addGateEvaluation(files, source, revision) {
     return tokens.flatMap((token, i) => token.type === 'heading_open' && token.level === 0
       ? [{ tag: token.tag, text: tokens[i + 1].content, line: token.map[0] }] : []);
   }
-  const titles = headings(updated);
+  const original = headings(base), titles = headings(updated);
   const matches = title => title.text === section;
-  assert(!headings(base).some(matches) && titles.filter(matches).length === 1, 'Missing or duplicate testing section');
+  assert(!original.some(matches) && titles.filter(matches).length === 1, 'Missing or duplicate testing section');
   const index = titles.findIndex(matches);
   const start = titles[index], end = titles[index + 1];
   assert(start.tag === 'h3' && end?.tag === 'h2' && end.text === 'ゲート起動の終了コードを保持する',
@@ -85,14 +85,15 @@ function addGateEvaluation(files, source, revision) {
   assert(lines[0] === '### ' + section && lines.slice(1).join('').trim(), 'Incomplete testing section');
   const excerpt = lines.join('\n').trimEnd() + '\n';
   const previous = 'version: "1.5.0"';
-  const changelog = '\n## Changelog\n';
+  const changelogs = original.filter(title => title.tag === 'h2' && title.text === 'Changelog');
+  const output = base.split('\n');
   assert(base.startsWith('---\ntitle: "TESTING"\n' + previous + '\n') &&
     base.includes('\nupdated: "2026-10-17"\nchangeImpact: "medium"\n---\n') &&
-    base.split(changelog).length === 2, 'Expected the original TESTING 1.5.0 structure');
+    changelogs.length === 1 && output[changelogs[0].line] === '## Changelog', 'Expected the original TESTING 1.5.0 structure');
   const note = '### [1.6.0] - 2026-12-14\n\n- 直接配布版では、検査範囲を絞った効果と検出力を確かめる節を ff-dev-toolkit の更新から取り込んだ。\n';
-  const result = base.replace(previous, 'version: "1.6.0"')
-    .replace('updated: "2026-10-17"', 'updated: "2026-12-14"')
-    .replace(changelog, () => '\n' + excerpt + changelog + '\n' + note);
+  output.splice(changelogs[0].line, 1, excerpt, '## Changelog', '', note.trimEnd());
+  const result = output.join('\n').replace(previous, 'version: "1.6.0"')
+    .replace('updated: "2026-10-17"', 'updated: "2026-12-14"');
   files.set(name, Buffer.from(result));
   return { [name]: { commit: revision, section, baseSha256: hash(base), sectionSha256: hash(excerpt) } };
 }
