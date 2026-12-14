@@ -71,7 +71,10 @@ function addGateEvaluation(files, source, revision) {
   const end = updated.indexOf('\n## ゲート起動の終了コードを保持する\n', start);
   assert(end > start + heading.length, 'Incomplete testing section');
   const excerpt = updated.slice(start, end).trimEnd() + '\n';
-  assert(excerpt.trim() !== heading.trim() && !/\n#{1,3} /.test(excerpt), 'Unexpected testing section boundaries');
+  // この評価例の本文は段落とリストのみ。字下げやタブ付きの ATX、下線形式も安全側で拒む。
+  const body = excerpt.slice(heading.length);
+  const extraHeading = /^[ \t]*(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$)/m;
+  assert(body.trim() && !extraHeading.test(body), 'Unexpected testing section boundaries');
   const previous = 'version: "1.5.0"';
   const changelog = '\n## Changelog\n';
   assert(base.startsWith('---\ntitle: "TESTING"\n' + previous + '\n') &&

@@ -91,12 +91,14 @@ describe('固定コミットからのテンプレート直接配布', () => {
     put(f.target, 'docs-template/' + testing, '手編集');
     expect(verify(prepare(f)).mismatches).toEqual(['docs-template/' + testing]);
   });
-  it('追加元が可変の参照、節の欠落・重複、別の節の混入を拒む', () => {
+  it('追加元が可変の参照、節の欠落・重複を拒む', () => {
     const f = supplementFixture();
     expect(() => prepare({ ...f, testingSupplement: 'HEAD' })).toThrow(/full testing supplement/);
     expect(() => prepare({ ...f, testingSupplement: f.commit })).toThrow(/Missing or duplicate/);
     expect(() => prepare(supplementFixture(excerpt + excerpt))).toThrow(/Missing or duplicate/);
-    expect(() => prepare(supplementFixture(excerpt + '\n### 別の節\n'))).toThrow(/boundaries/);
+  });
+  it.each(['### 別の節', '  ### 別の節', '##\t別の節', '別の節\n===', '別の節\n  ---  '])('別の見出しの混入を拒む %j', (other) => {
+    expect(() => prepare(supplementFixture(excerpt + '\n' + other + '\n別の本文\n'))).toThrow(/boundaries/);
   });
   it('symlink経由のCLIでも計画・出力・実ファイル不一致を判定する', (ctx) => {
     ctx.skip(!FILE_SYMLINK.supported, FILE_SYMLINK.reason);
