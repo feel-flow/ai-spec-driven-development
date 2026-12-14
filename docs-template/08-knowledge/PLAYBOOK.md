@@ -1,12 +1,12 @@
 ---
 title: "PLAYBOOK"
-version: "1.80.0"
+version: "1.81.0"
 status: "approved"
 created: "2026-03-10"
 updated: "2026-12-14"
 owner: "@fffokazaki"
 changeImpact: "medium"
-ace_entry_count: 88
+ace_entry_count: 89
 tags: [ace, playbook, knowledge-management]
 references:
   - https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs/ACE_FRAMEWORK.md
@@ -610,7 +610,7 @@ git は hook の実行時に `GIT_DIR` 等の環境変数を設定するため�
 
 | Category | tooling | Origin | PR #498 / Issue #497 |
 | Date | 2026-09-06 |
-| Helpful | 1 | Harmful | 0 |
+| Helpful | 2 | Harmful | 0 |
 | Status | active |
 
 脆弱性を塞ぐために開発ツールを minor 上げすると、そのツールの Node 要件が上がり、`package.json` の `engines` 宣言が自分の依存ツリーに対して偽になることがある。`npm audit fix` / `npm install` はこれを警告せず、`EBADENGINE` は宣言を信じて古い Node で入れた人にしか出ないため、更新した本人は気づけない。lockfile 更新の PR では、変更した直接依存の `engines` を lockfile から抜き出して自分の宣言と比較し、要件が上がっていれば「旧版で脆弱性が塞げるか」を先に確かめ、塞げないなら `engines` と Node 版を述べる文書を同じ PR で揃える（対象 Node が EOL なら引き上げが正）。
@@ -1341,9 +1341,32 @@ Issue #509 は「DECISION_TREE.md の 2 箇所は PR #508 で修正済み」と�
 
 ---
 
+<a id="ace-628-1"></a>
+
+### ACE-628-1: Dependabot がツールの降格を提案したら、推移依存の版を制約する親を確認する
+
+| Category | tooling | Origin | PR #628 / Issue #627 |
+| Date | 2026-12-14 |
+| Helpful | 0 | Harmful | 0 |
+| Status | active |
+
+Dependabot が修正版を選ぶために開発ツールを古い版へ戻そうとする場合、途中のパッケージが指定するバージョン範囲に原因があることがある。`npm explain` で経路をたどり、まず親の更新で制約を解消できるか確認する。上流の最新版でも修正版を選べない場合は、制約を持つ親の名前と版に限った `overrides` を検討し、クリーンインストール後に利用元の機能と安全設定を検証する。親の更新時には上書きを外して解決結果を確認し、古い版への逆戻りを防ぐ。
+
+---
+
 ## Changelog
 
 > [1.64.0] 以前の履歴は [PLAYBOOK-CHANGELOG.md](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs-template/08-knowledge/PLAYBOOK-CHANGELOG.md) に移した（PLAYBOOK.md は /ace-setup で配布され、移動先は配置されないため絶対 URL）。
+
+### [1.81.0] - 2026-12-14
+
+#### 追加
+
+- ACE-628-1: Dependabot がツールの降格を提案したら、推移依存の版を制約する親を確認する（PR #628）
+
+#### カウンター更新
+
+- ACE-498-1: Helpful 1→2（PR #628 で commander 15 の Node.js 要件がリポジトリの対応範囲内に収まることを確認した）
 
 ### [1.80.0] - 2026-11-01
 
