@@ -177,7 +177,7 @@ pre-push hookで自動実行（`.husky/pre-push`）することも可能です�
 **セットアップ**:
 
 ```bash
-bash scripts/setup-multi-review.sh
+bash scripts/setup-automated-review.sh
 ```
 
 **特徴**:
