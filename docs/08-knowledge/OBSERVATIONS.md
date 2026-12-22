@@ -355,14 +355,15 @@ Review Response Policy の「失敗シナリオのない指摘は Suggestion」�
 
 ### OBS-022: `mcp` の spawnSync 系テストは `testTimeout` 未設定（既定 5 秒）で境界に張り付いており、pre-push ゲートが非決定的に赤くなって push を止める
 
-| Kind | problem | Count | 2 |
-| First | 2026-09-07 | Last | 2026-09-14 |
+| Kind | problem | Count | 3 |
+| First | 2026-09-07 | Last | 2026-12-22 |
 | Status | active | Issue | なし |
 
 `mcp/vitest.config.ts` は `include` だけを指定し `testTimeout` を持たないため既定 5000ms。`tests/validate-frontmatter.test.ts` は各ケースで `spawnSync` により `validate-docs.mjs` を起動するので 1 ケースが数秒に達し、実行ごとに落ちるケースが入れ替わる → 赤を見たら落ちたケース名を 2 回の実行で比較し、変わるなら flaky と判定して回帰と切り分ける（同じケースが落ちるなら回帰）。恒久対策は `testTimeout` の引き上げか spawn 回数の削減で、`SKIP_QUALITY_GATE=1` での迂回は #517 が Actions を第二のゲートに据えた前提そのものを崩すので使わない。同型の症状は internal リポジトリの Issue でも追跡されている。
 
 - 2026-09-07: PR #519 後続の `ci.yml` コメント 1 行追加で push が 2 回中止。1 回目 2 件・2 回目 1 件と落ちるケースが変わり flaky と確定（いずれも `Test timed out in 5000ms`）。コメント 1 行のためにゲートを迂回する価値がないと判断し、当該コミットを取り下げた（初回）
 - 2026-09-14: PR #539 のレビュー修正 push で root の `export-toolkit-templates.test.ts`（symlink CLI、git+node を複数回 spawn）が 5110〜6396ms で既定 5s 超過。単体再実行は 1.6s。`{ timeout: 15_000 }` を付けてゲートを通した（ACE-539-2）
+- 2026-12-22: Issue #651 / PR #652。文書 1 行の push で root の `export-toolkit-templates.test.ts` の 1 件が 37358ms かかり、#580 で 20 秒へ上げた `testTimeout` を超えて push が止まった。負荷平均は 108（複数セッションが並行）で、単独の再実行では 20 件とも成功した。負荷が下がるのを待って push し直すまで約 12 分。`mcp/vitest.config.ts` は今も `testTimeout` が無く既定の 5 秒のまま。Count 3 で昇格を提案する（起票は承認待ち）
 
 ---
 
@@ -946,7 +947,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-062: 起票前に再現して原因を 1 つに絞り、過去の過大見積もりの記録を見てから積むと、乖離率が記録帯に収まる
 
-| Kind | keep | Count | 5 |
+| Kind | keep | Count | 6 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | mitigated | Issue | skill:create-issue |
 
@@ -957,6 +958,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 - 2026-12-22: Issue #637 / PR #638（文書 14 件）。OBS-029 と #633 の実績を見て AI 予定 1.5h → 実績 1.0h（hook 実測 wallclock 0.9h）、乖離率 0.67。Count 3 で定着の提案は見送り: 過去の実績と見積もりの観測を引いてから積む手順は、`create-issue` の「過去実績の参照（3 層すべて）」に既にある
 - 2026-12-22: Issue #647 / PR #649。起票前に再現して原因を絞ってから積み、AI 予定 2.0h（起票後に足した範囲の 0.5h を含む）→ 実績 1.0h（hook 実測 wallclock 0.8h）、乖離率 0.50 で帯の下端に収まった。参照先の `create-issue`「過去実績の参照」が実在することも確認した
 - 2026-12-22: Issue #645 / PR #650。起票前の再現で原因を 1 つずつに絞り、OBS-029・OBS-039 を見て最小値の 1.0h で積んだ。AI 予定 1.0h → 実績 1.2h（hook 実測 wallclock 1.1h）、乖離率 1.20。実装分は予定 0.6h に対して 0.4h、レビュー対応分は予定 0.3h に対して 0.8h で、内訳の外れが相殺して帯に収まった
+- 2026-12-22: Issue #651 / PR #652。起票前に 2 件とも再現し、AI 予定 1.5h → 実績 1.5h（hook 実測 wallclock 0.6h）、乖離率 1.00。内訳は実装 1.0h、レビュー対応と develop の取り込み 0.5h で、どちらも予定どおり
 
 ---
 
@@ -1177,3 +1179,17 @@ JSON として正しくても発火しない例は、目視でも品質ゲート
 - 2026-12-22: Issue #645 / PR #650。markdown-it への置き換えで延びる起動時間を、採用しない設定で測った約 0.5 秒、実時間で測った約 0.26 秒と報告し、CPU 時間で測り直して約 0.14 秒（280 ms → 420 ms）に訂正した。実時間の中央値の差は 3 回の測定で 256 ms・605 ms・740 ms とぶれた。最初の値は、ユーザーが置き換えを決める材料にも載っていた（初回）
 
 ---
+
+---
+
+<a id="obs-078"></a>
+
+### OBS-078: 動作要件（bash の版など）を変える修正で、その要件を書いた文書を検索せずに PR を出すと、後から 1 行の追加コミットとゲートの測り直しになる
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+動作要件はスクリプトの中だけでなく、前提条件の節にも書かれている → 実装と同じコミットの前に、要件の表記（`Bash 4` など）で文書全体を検索して、一緒に直す。
+
+- 2026-12-22: Issue #651 / PR #652。`setup-github-labels.sh` を bash 3.2 で動くようにした後、マージ前の最終確認で `multi-cli-review-orchestration.md` の「Bash 4.0以上」が残っていると分かった。1 行の追加コミットで品質ゲートがもう 1 回必要になり、そのゲートが OBS-022 の時間切れに当たった（初回）
