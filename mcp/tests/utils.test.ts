@@ -102,6 +102,23 @@ describe('splitSections', () => {
     expect(titles(`## A\n<!--\n${line}\n-->\n\n## B`)).toEqual(['A', 'B']);
   });
 
+  it.each([
+    ['~~~ で始まる要約', 'summary: >-\n  ~~~ で始まるコード例'],
+    ['``` で始まる行のある要約', 'summary: |\n  例\n  ```ts の例'],
+    ['<!-- で始まる要約', 'summary: >-\n  <!-- 補足'],
+    ['## で始まる YAML のコメント', '## 設定\ntitle: x'],
+  ])('front matter の中の %sは、本文の節の区切りに影響しない', (_label, meta) => {
+    const front = `---\n${meta}\n---\n`;
+    expect(splitSections(`${front}\n## A\n本文`)).toEqual([
+      { file: '', title: '', content: front },
+      { file: '', title: 'A', content: '本文' },
+    ]);
+  });
+
+  it('区切り線の --- で始まる文書は、front matter とみなさず見出しで切る', () => {
+    expect(titles('---\n\n## A\n\n---\n\n## B')).toEqual(['', 'A', 'B']);
+  });
+
   it('単独の CR を含む行があっても、行の数え方がずれない', () => {
     expect(splitSections('a\rb\n## B\nend')).toEqual([
       { file: '', title: '', content: 'a\rb' },

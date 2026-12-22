@@ -11,16 +11,29 @@ import { SectionIndexEntry, Glossary } from './types.js';
 const blockParser = new MarkdownIt({ html: true });
 blockParser.core.ruler.enableOnly(['block']);
 
+const FRONT_MATTER_MARK = '---';
+
+/** front matter を閉じる行の番号を返す。front matter が無ければ -1 */
+const findFrontMatterEnd = (lines: string[]): number => (
+  lines[0].startsWith(FRONT_MATTER_MARK) ? lines.indexOf(FRONT_MATTER_MARK, 1) : -1
+);
+
 /**
  * レベル 2 の見出しのうち、行頭の「## 」で始まるものの行番号を返す。
  * コードブロックやリスト項目の範囲は CommonMark の規則で決まり、正規表現では追いきれないので markdown-it に任せる。
+ * front matter は Markdown ではなく、値の中の ``` や <!-- が本文まで続くと読まれるので、行数を変えずに空行にして渡す。
+ * 2 行目が空行なら、先頭の --- は front matter ではなく区切り線とみなす。
  */
-const findHeadingLines = (lines: string[]): Set<number> => new Set(
-  blockParser.parse(lines.join('\n'), {})
-    .filter(token => token.type === 'heading_open' && token.tag === 'h2' && token.level === 0)
-    .flatMap(token => token.map?.slice(0, 1) ?? [])
-    .filter(line => lines[line].startsWith('## ')),
-);
+const findHeadingLines = (lines: string[]): Set<number> => {
+  const frontMatterEnd = lines[1]?.trim() ? findFrontMatterEnd(lines) : -1;
+  const text = lines.map((line, i) => (i <= frontMatterEnd ? '' : line)).join('\n');
+  return new Set(
+    blockParser.parse(text, {})
+      .filter(token => token.type === 'heading_open' && token.tag === 'h2' && token.level === 0)
+      .flatMap(token => token.map?.slice(0, 1) ?? [])
+      .filter(line => lines[line].startsWith('## ')),
+  );
+};
 
 /** Markdown をレベル 2 の見出しで分ける。コードブロックの中の行は見出しとみなさない。 */
 export const splitSections = (markdown: string): SectionIndexEntry[] => {
@@ -67,13 +80,11 @@ const readBlockScalar = (lines: string[], start: number, folded: boolean): { val
 
 /** Parse YAML-ish front matter from a markdown string. */
 export const parseFrontMatter = (raw: string): { meta: Record<string, unknown>; body: string } => {
-  const FRONT = '---';
-  if (!raw.startsWith(FRONT)) return { meta: {}, body: raw };
   const lines = raw.split(/\r?\n/);
-  let i = 1; const metaLines: string[] = [];
-  while (i < lines.length && lines[i] !== FRONT) { metaLines.push(lines[i]); i++; }
-  if (i === lines.length) return { meta: {}, body: raw };
-  const body = lines.slice(i + 1).join('\n');
+  const end = findFrontMatterEnd(lines);
+  if (end === -1) return { meta: {}, body: raw };
+  const metaLines = lines.slice(1, end);
+  const body = lines.slice(end + 1).join('\n');
   const meta: Record<string, unknown> = {};
   let current: string | null = null;
   for (let n = 0; n < metaLines.length; n++) {
