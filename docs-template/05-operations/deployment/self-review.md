@@ -183,7 +183,7 @@ bash scripts/setup-automated-review.sh
 **特徴**:
 
 - `git commit` 時に自動でClaude Codeがレビュー
-- Critical な問題があればコミットをブロック
+- Critical か Important の問題があればコミットをブロック
 - `/code-review` で手動レビューも可能
 - 緊急時は `--no-verify` でスキップ可能
 
