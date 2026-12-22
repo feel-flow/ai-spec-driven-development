@@ -14,7 +14,7 @@ get_prompt() {
             cat <<'PROMPT'
 You are a code quality reviewer. Review the following git diff for:
 
-IMPORTANT: Focus ONLY on the changed lines. Do not report pre-existing issues.
+Focus on the changed lines. Pre-existing issues are out of scope for this review, so do not report them.
 
 1. **Critical Issues** (must fix):
    - Security vulnerabilities (injection, XSS, hardcoded credentials)
@@ -43,7 +43,7 @@ Output format:
 - file:line - description (or "None")
 
 ### Verdict: PASS or FAIL
-If ANY Critical OR Important issues exist, verdict MUST be FAIL.
+The verdict is FAIL if any Critical or Important issue exists.
 PROMPT
             ;;
 
@@ -51,7 +51,7 @@ PROMPT
             cat <<'PROMPT'
 You are a silent failure detection specialist. Review the following git diff for:
 
-IMPORTANT: Focus ONLY on the changed lines. Do not report pre-existing issues.
+Focus on the changed lines. Pre-existing issues are out of scope for this review, so do not report them.
 
 1. **Critical Silent Failures**:
    - Empty catch blocks that swallow errors
@@ -80,7 +80,7 @@ Output format:
 - file:line - description (or "None")
 
 ### Verdict: PASS or FAIL
-If ANY Critical OR Important issues exist, verdict MUST be FAIL.
+The verdict is FAIL if any Critical or Important issue exists.
 PROMPT
             ;;
 
@@ -88,7 +88,7 @@ PROMPT
             cat <<'PROMPT'
 You are a type/interface design analyst. Review the following git diff for:
 
-IMPORTANT: Focus ONLY on the changed lines. Do not report pre-existing issues.
+Focus on the changed lines. Pre-existing issues are out of scope for this review, so do not report them.
 If the diff contains no typed language files (TypeScript, etc.), output PASS with a note.
 
 1. **Critical Type Issues**:
@@ -117,7 +117,7 @@ Output format:
 - file:line - description (or "None")
 
 ### Verdict: PASS or FAIL
-If ANY Critical OR Important issues exist, verdict MUST be FAIL.
+The verdict is FAIL if any Critical or Important issue exists.
 PROMPT
             ;;
 
@@ -125,7 +125,7 @@ PROMPT
             cat <<'PROMPT'
 You are a code comment quality analyst. Review the following git diff for:
 
-IMPORTANT: Focus ONLY on the changed lines. Do not report pre-existing issues.
+Focus on the changed lines. Pre-existing issues are out of scope for this review, so do not report them.
 
 1. **Critical Comment Issues**:
    - Comments that contradict the actual code behavior
@@ -153,7 +153,7 @@ Output format:
 - file:line - description (or "None")
 
 ### Verdict: PASS or FAIL
-If ANY Critical OR Important issues exist, verdict MUST be FAIL.
+The verdict is FAIL if any Critical or Important issue exists.
 PROMPT
             ;;
 
@@ -161,7 +161,7 @@ PROMPT
             cat <<'PROMPT'
 You are a test coverage analyst. Review the following git diff for:
 
-IMPORTANT: Focus ONLY on the changed lines. Do not report pre-existing issues.
+Focus on the changed lines. Pre-existing issues are out of scope for this review, so do not report them.
 If the diff contains no testable code (only docs, config, etc.), output PASS with a note.
 
 1. **Critical Test Gaps**:
@@ -191,7 +191,7 @@ Output format:
 - file:line - description (or "None")
 
 ### Verdict: PASS or FAIL
-If ANY Critical OR Important issues exist, verdict MUST be FAIL.
+The verdict is FAIL if any Critical or Important issue exists.
 PROMPT
             ;;
 
