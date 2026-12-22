@@ -1,7 +1,7 @@
 ---
 id: frontmatter-guide
 title: Frontmatter ガイド - なぜ・どこで・何を書くか
-version: 1.9.0
+version: 1.9.1
 status: draft
 created: 2026-05-19
 updated: 2026-12-22
@@ -17,7 +17,7 @@ references:
   - scripts/sync-to-public.mjs
   - scripts/book-referenced-urls.json
   - mcp/src/utils.ts
-changeImpact: medium
+changeImpact: low
 visibility: public
 ---
 
@@ -295,8 +295,9 @@ metrics:
 | ---------------------------------------- | ---------------------------- | -------------------------------------------- | -------------------------------- |
 | インライン配列 `tags: [a, b]`            | ✅ 配列にパース              | ❌ literal string `'[a, b]'`                 | ✅ 配列にパース                  |
 | ブロック配列 `- item` 行                 | ✅ string 配列化             | ❌「パース不能な行」warning（exit はしない） | ✅ string 配列化                 |
-| `>-` で複数行文字列を空文字に丸める      | ✅                           | ❌ 特別扱いなし（literal `'>-'` が値になる） | ✅                               |
-| `\|` で複数行文字列を空文字に丸める      | ❌ literal `'\|'` が値になる | ❌ 同上                                      | ✅                               |
+| 複数行の文字列 `>-`                      | ✅ 続きの行を空白でつなぐ    | ❌ 特別扱いなし（literal `'>-'` が値になる） | ❌ 空文字に丸める                |
+| 複数行の文字列 `\|`                      | ✅ 改行を残して読む          | ❌ 同上（literal `'\|'`）                    | ❌ 空文字に丸める                |
+| 複数行の文字列 `>` と `\|-`              | ✅ `>-`、`\|` とそれぞれ同じ | ❌ 同上（literal）                           | ❌ literal が値になる            |
 | ネストした map（`owners: - github: id`） | ❌ リスト要素は string 扱い  | ❌ 「パース不能な行」warning                 | ❌ 明示的に skip（line 40 参照） |
 
 **実用上の指針**:
@@ -307,13 +308,13 @@ metrics:
 
 #### 5.4.3 frontmatter 開始は **ファイル冒頭**
 
-最初の行が `---` でないとパーサーは frontmatter として認識しない（[validate-docs.mjs:77](../scripts/validate-docs.mjs)、[utils.ts:35](../mcp/src/utils.ts)）。
+最初の行が `---` でないとパーサーは frontmatter として認識しない（[validate-docs.mjs:77](../scripts/validate-docs.mjs)、[utils.ts の `parseFrontMatter`](../mcp/src/utils.ts)）。
 
 挙動差:
 
 - **BOM (U+FEFF)**: 3 実装すべてで失敗する（`trim()` も `startsWith()` も BOM は除去しない）。
 - **先頭空行**: 3 実装すべてで失敗する（空文字列 `!== '---'`）。
-- **先頭行内の前後 whitespace（半角空白/タブ）**: `validate-docs.mjs:77` は `lines[0].trim()` で許容、`utils.ts:35` は `raw.startsWith('---')` で **不許容**。
+- **先頭行内の前後 whitespace（半角空白/タブ）**: `validate-docs.mjs:77` は `lines[0].trim()` で許容、`utils.ts` は `raw.startsWith('---')` で **不許容**。
 
 → エディタ設定で BOM を出さないよう注意。1 行目に `---` を直書きするのが安全。
 
@@ -486,6 +487,13 @@ frontmatter 管理（編集・検証・索引化）は Node スクリプトと�
 ---
 
 ## Changelog
+
+### [1.9.1] - 2026-12-22
+
+#### 変更
+
+- §5.4.2: `mcp/src/utils.ts` が複数行の文字列を読むようになったのに合わせて、対応表の行を書き直した。`>` と `|-` の行も加えた（[Issue #645](https://github.com/feel-flow/ai-spec-driven-development/issues/645)）
+- §5.4.3: ずれやすい `utils.ts` の行番号参照を、関数名の参照に置き換えた
 
 ### [1.9.0] - 2026-12-22
 

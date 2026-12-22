@@ -92,6 +92,14 @@ describe('tools/call', () => {
     expect(section).toMatchObject({ title: '技術スタック', content: expect.stringContaining('バージョン') });
   });
 
+  it('extract_section はコード例の中の「## 」で切らず、次の見出しの手前まで返す', async () => {
+    const section = await callToolJson('extract_section', { file: 'docs/AI_GIT_WORKFLOW.md', heading: '詳細ステップ' });
+    const { content } = section as { content: string };
+    expect(content).toContain('\n## 受け入れ条件（AC）\n'); // 最初の bash 例の中の行
+    expect(content).toContain('\n### ステップ10'); // 節の最後の手順
+    expect(content).not.toContain('\n## ベストプラクティス'); // 次の節
+  });
+
   it('glossary_lookup は大文字小文字を区別せず、未登録の用語には null を返す', async () => {
     expect(await callToolJson('glossary_lookup', { term: 'api gateway' })).toMatchObject({ term: 'API Gateway' });
     expect(await callToolJson('glossary_lookup', { term: '存在しない用語' })).toBeNull();
@@ -111,6 +119,10 @@ describe('tools/call', () => {
     expect(spec).toMatchObject({ meta: { specId: 'ASDD-AUTH-001' }, body: expect.any(String) });
     const { title } = (spec as { meta: { title: string } }).meta;
     expect(await callToolJson('spec_search', { query: title })).toContainEqual(expect.objectContaining({ specId: 'ASDD-AUTH-001' }));
+  });
+
+  it('spec_search は複数行で書いた要約の語でも見つける', async () => {
+    expect(await callToolJson('spec_search', { query: 'ロール管理' })).toContainEqual(expect.objectContaining({ specId: 'ASDD-AUTH-001' }));
   });
 
   it('引数が不正なら isError を返す', async () => {

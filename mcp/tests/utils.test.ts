@@ -35,6 +35,45 @@ describe('splitSections', () => {
       expect(s.file).toBe('');
     }
   });
+
+  const titles = (md: string): string[] => splitSections(md).map(s => s.title);
+
+  it.each(['```', '~~~', '   ```'])('コードブロック（%j）の中の ## では切らず、閉じた後の ## で切る', fence => {
+    const code = `${fence}bash\n## コメント\necho hi\n${fence}`;
+    const result = splitSections(`## A\n${code}\n## B\nend`);
+    expect(result).toEqual([
+      { file: '', title: 'A', content: code },
+      { file: '', title: 'B', content: 'end' },
+    ]);
+  });
+
+  it.each([
+    ['開始より短い記号', '````md\n```\n## x\n```\n## y\n````'],
+    ['別の種類の記号', '~~~\n```\n## x\n~~~'],
+    ['後ろに文字がある記号', '```\n```bash\n## x\n```'],
+  ])('%sではコードブロックを閉じない', (_label, code) => {
+    expect(titles(`## A\n${code}\n## B`)).toEqual(['A', 'B']);
+  });
+
+  it('開始より長い記号でもコードブロックを閉じる', () => {
+    expect(titles('## A\n```\n## x\n`````\n## B')).toEqual(['A', 'B']);
+  });
+
+  it.each([
+    ['1 行で完結する ```x```', '```x```'],
+    ['記号が 2 つだけの行', '``'],
+    ['4 つ以上の空白の後ろの記号', '    ```'],
+  ])('%sはコードブロックの開始とみなさない', (_label, line) => {
+    expect(titles(`## A\n${line}\n## B`)).toEqual(['A', 'B']);
+  });
+
+  // 入れ物（リスト）は追わない。対にならない記号があると、以後の節が 1 つにまとまる
+  it.each([
+    ['閉じ忘れたコードブロック', '```\ncode'],
+    ['リスト記号と同じ行で始まるコードブロック', '- ```\n  code\n  ```'],
+  ])('%sの後ろは、文書の末尾まで同じ節になる', (_label, code) => {
+    expect(titles(`## A\n${code}\n\n## B`)).toEqual(['A']);
+  });
 });
 
 // ---------- parseScalar ----------
@@ -108,6 +147,31 @@ describe('parseFrontMatter', () => {
     const result = parseFrontMatter(raw);
     expect(result.meta.empty).toBe('');
     expect(result.meta.summary).toBe('');
+  });
+
+  const metaOf = (...lines: string[]): Record<string, unknown> => parseFrontMatter(['---', ...lines, '---', 'Body'].join('\n')).meta;
+
+  it.each(['>-', '>', '>+'])('%s は続きの行を空白でつなぎ、空行を改行にする', style => {
+    expect(metaOf(`summary: ${style}`, '  1 行目', '  2 行目', '', '  次の段落', '', 'riskLevel: medium'))
+      .toEqual({ summary: '1 行目 2 行目\n次の段落', riskLevel: 'medium' });
+  });
+
+  it.each(['|-', '|', '|+'])('%s は改行と字下げを残す', style => {
+    expect(metaOf(`summary: ${style}`, '  1 行目', '    字下げ', '', '  次の段落', '', 'riskLevel: medium'))
+      .toEqual({ summary: '1 行目\n  字下げ\n\n次の段落', riskLevel: 'medium' });
+  });
+
+  it('複数行の値の中にある「- 」や「key: value」の形の行も、値の一部として読む', () => {
+    expect(metaOf('title: T', 'summary: |', '  - 項目', '  status: draft', '  # 見出し', 'tags: [a, b]', 'owners:', '  - alice'))
+      .toEqual({ title: 'T', summary: '- 項目\nstatus: draft\n# 見出し', tags: ['a', 'b'], owners: ['alice'] });
+  });
+
+  it('front matter の最後にある複数行の値も読み、本文には影響しない', () => {
+    expect(parseFrontMatter('---\r\nsummary: >-\r\n  要約\r\n---\r\nBody')).toEqual({ meta: { summary: '要約' }, body: 'Body' });
+  });
+
+  it.each(['> 1 行の値', '| 1 行の値', '>-1', 'a > b'])('記号の後ろに文字がある値（%s）は、1 行の値のまま返す', value => {
+    expect(metaOf(`summary: ${value}`)).toEqual({ summary: value });
   });
 });
 
