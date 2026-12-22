@@ -266,7 +266,7 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 
 ### OBS-016: zsh では終了コード取得の bash イディオムがそのまま動かない — `PIPESTATUS` は小文字 1 始まり、`status` は読み取り専用のため、パイプ越しのゲート判定が黙って空振りする
 
-| Kind | problem | Count | 5 |
+| Kind | problem | Count | 6 |
 | First | 2026-09-07 | Last | 2026-12-22 |
 | Status | mitigated | Issue | doc:plugins/ff-dev-toolkit/PUBLIC-SURFACE.md#2-1-契約hookshooksjson-が登録する入口 |
 
@@ -278,6 +278,7 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 - 2026-10-15: 状態移行（再発ではない）: Count 3 で閾値に到達したが、2 回目・3 回目とも ff-dev-toolkit の `hooks/guard-exit-code.sh` が実行前に阻止し、元の害（ゲート判定の空振り）は再発していないため昇格を見送り `mitigated` とした。対策の所在は feel-flow/feelflow-plugins の `plugins/ff-dev-toolkit/PUBLIC-SURFACE.md`「2-1. 契約」が登録する PreToolUse フック `hooks/guard-exit-code.sh`（ff-dev-toolkit 0.151.0 で実体を確認）
 - 2026-12-22: PR #640 の完了報告の準備で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ。対策の hook は ff-dev-toolkit 4.2.1 にも在る
 - 2026-12-22: PR #649 の振り返りの準備で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ
+- 2026-12-22: Issue #657 / PR #658。マージ後の片付けを `--dry-run` で確かめるときに `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ。対策の hook が ff-dev-toolkit 4.2.1 に在ることも確認した
 
 ---
 
@@ -950,7 +951,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-062: 起票前に再現して原因を 1 つに絞り、過去の過大見積もりの記録を見てから積むと、乖離率が記録帯に収まる
 
-| Kind | keep | Count | 7 |
+| Kind | keep | Count | 8 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | mitigated | Issue | skill:create-issue |
 
@@ -963,6 +964,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 - 2026-12-22: Issue #645 / PR #650。起票前の再現で原因を 1 つずつに絞り、OBS-029・OBS-039 を見て最小値の 1.0h で積んだ。AI 予定 1.0h → 実績 1.2h（hook 実測 wallclock 1.1h）、乖離率 1.20。実装分は予定 0.6h に対して 0.4h、レビュー対応分は予定 0.3h に対して 0.8h で、内訳の外れが相殺して帯に収まった
 - 2026-12-22: Issue #651 / PR #652。起票前に 2 件とも再現し、AI 予定 1.5h → 実績 1.5h（hook 実測 wallclock 0.6h）、乖離率 1.00。内訳は実装 1.0h、レビュー対応と develop の取り込み 0.5h で、どちらも予定どおり
 - 2026-12-22: Issue #653 / PR #654。起票前に再現して原因を絞り、#651 の実績を見て AI 予定 1.5h → 実績 1.5h、乖離率 1.00。内訳は実装 1.0h、レビューと CI への対応 0.5h で、どちらも予定どおり。hook 実測の wallclock 3.1h には、Mac のスリープと待ち時間の約 2.4h が入っている。参照先の `create-issue`「過去実績の参照」が実在することも確認した
+- 2026-12-22: Issue #657 / PR #658。起票前に 2 件とも再現し、直す方針も利用者が決めてから、#651・#653 の実績を見て AI 予定 1.5h → 実績 1.0h（hook 実測 wallclock 0.6h）、乖離率 0.67。参照先の `create-issue`「過去実績の参照」が実在することも確認した
 
 ---
 
@@ -1057,7 +1059,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-069: 未ログインの CLI を含めてクロスモデルレビューを起動すると、他のレーンが完走しても全体が終了コード 1 になり、指摘による失敗と見分けるためにログを読むことになる
 
-| Kind | problem | Count | 5 |
+| Kind | problem | Count | 6 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | mitigated | Issue | skill:retrospective |
 
@@ -1068,6 +1070,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 - 2026-12-22: Issue #647 / PR #649。1 巡目は grok-cli を外さずに起動し、`Not signed in` で全体が終了コード 1 になった。2 巡目は `--exclude-cli grok-cli` で起動し、終了コード 0 で終わった。昇格見送り（許容範囲・上位原則/推論委譲）: 他のレーンの結果は失われず、ログを 1 回読めば見分けられ、避け方も本文にある
 - 2026-12-22: Issue #645 / PR #650。1 巡目は grok-cli を外さずに起動し、`Not signed in` で全体が終了コード 1 になった。2 巡目は `--exclude-cli grok-cli` で起動し、終了コード 0 で終わった。参照先の `retrospective`「昇格閾値と特急レーン」が実在することも確認した
 - 2026-12-22: Issue #653 / PR #654。`--dry-run` で grok-cli が「確かめられない」と出たまま外さずに起動し、claude-code と codex-cli は完走したが、grok-cli が `Not signed in` で失敗して全体が終了コード 1 になった。統合レポートで認証の失敗と分かり、やり直しは無い。参照先の `retrospective`「昇格閾値と特急レーン」が実在することも確認した
+- 2026-12-22: Issue #657 / PR #658。1 巡目は grok-cli を外さずに起動し、`Not signed in` で全体が終了コード 1 になった。2 巡目は Codex だけで起動し、終了コード 0 で終わった。参照先の `retrospective`「昇格閾値と特急レーン」が実在することも確認した
 
 ---
 
@@ -1132,14 +1135,15 @@ JSON として正しくても発火しない例は、目視でも品質ゲート
 
 ### OBS-074: 判定の漏れをレビューで指摘されたとき、指摘された入力だけを除く直し方をすると、次の巡で同じ種類の漏れを指摘される
 
-| Kind | problem | Count | 2 |
+| Kind | problem | Count | 3 |
 | First | 2026-12-22 | Last | 2026-12-22 |
-| Status | active | Issue | なし |
+| Status | mitigated | Issue | skill:multi-review |
 
 悪い形を 1 つずつ除く判定は、書き方の数だけ漏れが残り、レビューと品質ゲートがもう 1 回ずつ増える → 最初の指摘の時点で、合格にする形の側を決めて、それ以外をすべて不合格側へ倒す直し方に変える。
 
 - 2026-12-22: Issue #646 / PR #648。1 巡目の指摘 2 件を個別に塞いだところ、追加の 1 巡で `PASSED / FAILED` と `PASS不可` が合格になると指摘された。レビュー 100 秒と push 時のゲート 88 秒が増えた（初回）。時間損失の単発提案は見送り（原則から導ける直し方の選択で、手順やツールの側で止められる地点が無い）
 - 2026-12-22: Issue #645 / PR #650。コードブロックの判定を自前の正規表現で書き、1・2 巡目の指摘を個別に塞いだところ、3 巡目で別の 4 種類の入力の漏れを指摘された。markdown-it に任せる形へ変えると、それまでに指摘された入力はすべて GitHub の描画と一致した。レビュー 3 巡（483 秒）とゲート 3 回（330 秒）が増えた。時間損失の単発提案は見送り（同型の指摘が 2 回目なら原因を問う規定が `multi-review` の収束判定に既にあり、2 巡目で使わなかった）
+- 2026-12-22: Issue #657 / PR #658。前回のレポートかどうかを更新時刻で見分ける判定で、1 巡目に「同時刻だと見落とす」と指摘され、同時刻を今回のものとして扱う形に直した。2 巡目で、今度は同時刻の前回のレポートで止まると指摘された。時刻をやめて内容の変化で見分ける形に変えた。レビュー 103 秒とゲート 1 回が増えた。Count 3 で昇格は見送り: 同型の指摘が 2 回目なら原因を問う規定が `multi-review` の収束判定に既にあり、今回はそのとおりに 2 巡目で判定の土台を変えて収束した。失った時間も数分にとどまる
 
 ---
 
