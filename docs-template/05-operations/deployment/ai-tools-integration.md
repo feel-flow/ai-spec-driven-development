@@ -25,7 +25,7 @@
 | **カスタム設定**          | AGENTS.md, .claude/             | codex.md, AGENTS.md        | .vscode/settings.json        | settings.json              | .cursorrules           |
 | **CLI非インタラクティブ** | `claude -p`                     | `codex exec`               | `copilot -p`                 | `gemini -p`                | `cursor-agent --print` |
 | **安全性制御**            | `--allowed-tools`（ツール制限） | `--sandbox read-only`      | `--allow-tool`/`--deny-tool` | `--sandbox`                | N/A                    |
-| **PR自動化**              | ネイティブサポート              | ネイティブサポート         | VS Code Tasks必要            | 手動スクリプト実行         | 手動スクリプト実行     |
+| **PR自動化**              | ネイティブサポート              | ネイティブサポート         | VS Code Tasks必要            | `gh` を手動実行            | `gh` を手動実行        |
 | **ドキュメント参照**      | 自動読み込み                    | 自動読み込み               | 手動指定                     | 自動読み込み               | contextFiles設定       |
 | **無料版の充実度**        | ⭐⭐⭐⭐                        | ⭐⭐⭐                     | ❌                           | ⭐⭐⭐⭐⭐                 | ⭐⭐⭐⭐               |
 | **コスト**                | 無料/Pro $20                    | トークン課金               | $10/月＋従量課金             | 無料枠大                   | 無料/Pro $20           |
@@ -69,14 +69,14 @@ AIツールは以下を自動的に実行:
 
 ### 予算別推奨構成
 
-- **完全無料**: Claude Code（無料版） + scripts/ai-workflow.sh + Husky
+- **完全無料**: Claude Code（無料版） + GitHub CLI（`gh`） + Husky
 - **月$10予算**: Claude Code（無料版） + GitHub Copilot
 - **月$20予算**: Claude Code Pro または Cursor Pro
 - **月$30予算**: Claude Code Pro + GitHub Copilot
 
 ### 最もコスパが良い構成
 
-**Claude Code（無料版）+ 手動スクリプト**
+**Claude Code（無料版）+ GitHub CLI（`gh`）**
 
 - 追加コスト: $0
 - 機能性: ⭐⭐⭐⭐（十分実用的）
@@ -114,7 +114,7 @@ Claude Codeは標準でGitワークフローをサポートしています。
 - すべての作業はIssueから開始
 - ブランチ名: feature/{issue-number}-{description}
 - コミットメッセージ形式: <type>: <subject>（ドキュメント参照を必ず含める。例: docs/MASTER.md:29）
-- PR作成時はscripts/ai-workflow.sh create-prを使用
+- PRは gh pr create で作成（本文は docs/05-operations/deployment/git-workflow.md のステップ5に従う）
 
 ### 禁止事項
 
@@ -127,7 +127,7 @@ Claude Codeは標準でGitワークフローをサポートしています。
 - Git Workflow詳細: docs/05-operations/DEPLOYMENT.md (セクション1)
 - コーディング規約: docs/MASTER.md
 - 実装パターン: docs/03-implementation/PATTERNS.md
-- 自動化スクリプト: scripts/ai-workflow.sh
+- Issue・ブランチ・PRのコマンド例: docs/05-operations/deployment/git-workflow.md
 ```
 
 **2. コミットメッセージテンプレート**
@@ -292,7 +292,7 @@ Claude Codeセッション開始時に、以下のような警告が Claude に�
 
 1. **AIツール**: Claude Code（無料版）またはCursor（無料版）
 2. **自動化**:
-   - `scripts/ai-workflow.sh` による手動スクリプト実行
+   - GitHub CLI（`gh`）と `git` によるIssue・ブランチ・PRの作成（手順: [Git Workflow](./git-workflow.md#ワークフローステップ)）
    - Git Hooks（Husky）によるローカル検証
 3. **GitHub機能**:
    - Issue/PR（無料）
@@ -301,11 +301,11 @@ Claude Codeセッション開始時に、以下のような警告が Claude に�
 
 ### 無料版での制限事項と対応策
 
-| 制限                       | 対応策                                     |
-| -------------------------- | ------------------------------------------ |
-| GitHub Actions実行時間制限 | ローカルスクリプト（ai-workflow.sh）を使用 |
-| AI応答回数制限（無料版）   | 重要なタスクに絞って使用                   |
-| 高度な自動化機能           | 手動スクリプト実行で補完                   |
+| 制限                       | 対応策                           |
+| -------------------------- | -------------------------------- |
+| GitHub Actions実行時間制限 | Git Hooks（Husky）でローカル検証 |
+| AI応答回数制限（無料版）   | 重要なタスクに絞って使用         |
+| 高度な自動化機能           | `gh` と `git` の手動実行で補完   |
 
 ### 最小構成セットアップ手順（5分）
 
@@ -314,18 +314,16 @@ Claude Codeセッション開始時に、以下のような警告が Claude に�
 brew install gh
 gh auth login
 
-# 2. 自動化スクリプトに実行権限付与
-chmod +x scripts/ai-workflow.sh
-
-# 3. Git Hooks設定（オプション、推奨）
+# 2. Git Hooks設定（オプション、推奨）
 npm install --save-dev husky @commitlint/cli @commitlint/config-conventional
 npx husky init
 
-# 4. 動作確認
-./scripts/ai-workflow.sh status
+# 3. 動作確認（認証の状態と、自分が担当するIssueの一覧）
+gh auth status
+gh issue list --assignee "@me"
 ```
 
-これだけで、AI仕様駆動Git Workflowが利用可能になります。
+これだけで、AI仕様駆動Git Workflowが利用可能になります。Issue作成からマージまでのコマンドは [Git Workflow](./git-workflow.md#ワークフローステップ) を参照してください。
 
 ---
 
@@ -377,7 +375,7 @@ GitHub Actionsの無料枠：
 ### 代替案（完全無料）
 
 - Git Hooks（Husky）のみで運用
-- ローカルスクリプト（scripts/ai-workflow.sh）による手動実行
+- GitHub CLI（`gh`）と `git` の手動実行（手順: [Git Workflow](./git-workflow.md#ワークフローステップ)）
 - AIツール（Claude Code等）のビルトイン機能を活用
 
 ---
