@@ -196,7 +196,7 @@ Output in the standard review format."
 
 ## 4. Severity Classification Standard
 
-全アダプター共通の重大度分類です。プロジェクトルートの `CLAUDE.md` に定義された PR Review Response Policy と連携します。
+全アダプター共通の重大度分類です。プロジェクトルートの `AGENTS.md` に定義された PR Review Response Policy と連携します。
 
 ### 重大度レベル
 

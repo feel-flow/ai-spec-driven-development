@@ -22,7 +22,7 @@
 | 特徴                      | Claude Code                     | Codex CLI                  | GitHub Copilot               | Gemini CLI                 | Cursor                 |
 | ------------------------- | ------------------------------- | -------------------------- | ---------------------------- | -------------------------- | ---------------------- |
 | **Git統合度**             | ⭐⭐⭐⭐⭐                      | ⭐⭐⭐⭐                   | ⭐⭐⭐                       | ⭐⭐⭐                     | ⭐⭐⭐⭐               |
-| **カスタム設定**          | CLAUDE.md, .claude/             | codex.md, AGENTS.md        | .vscode/settings.json        | settings.json              | .cursorrules           |
+| **カスタム設定**          | AGENTS.md, .claude/             | codex.md, AGENTS.md        | .vscode/settings.json        | settings.json              | .cursorrules           |
 | **CLI非インタラクティブ** | `claude -p`                     | `codex exec`               | `copilot -p`                 | `gemini -p`                | `cursor-agent --print` |
 | **安全性制御**            | `--allowed-tools`（ツール制限） | `--sandbox read-only`      | `--allow-tool`/`--deny-tool` | `--sandbox`                | N/A                    |
 | **PR自動化**              | ネイティブサポート              | ネイティブサポート         | VS Code Tasks必要            | 手動スクリプト実行         | 手動スクリプト実行     |
@@ -91,10 +91,12 @@ Claude Codeは標準でGitワークフローをサポートしています。
 
 #### 基本設定
 
-**1. プロジェクトルートにCLAUDE.md配置**
+**1. プロジェクトルートにAGENTS.md配置**
+
+`AGENTS.md` は全 AI ツール共通の入口で、Claude Code も v2.1.277 以降は直接読みます。作業ディレクトリかその上位に `CLAUDE.md` があると既定の設定では `AGENTS.md` が読まれないため、`CLAUDE.md` は標準では作りません。`AGENTS.md` を直接読めない環境でだけ、`@AGENTS.md` の 1 行だけを書いた `CLAUDE.md` を置きます。
 
 ```markdown
-# CLAUDE.md
+# AGENTS.md
 
 ## Git Workflow自動化ルール
 

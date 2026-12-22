@@ -1,10 +1,10 @@
 ---
 id: ai-tools-context-management
 title: AIツール拡張機能とコンテキスト管理の最適化戦略
-version: 1.1.0
+version: 1.1.1
 status: active
 created: 2026-02-08
-updated: 2026-02-08
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags:
@@ -13,7 +13,7 @@ references:
   - docs/AI_CONFIG_BEST_PRACTICES.md
   - docs/PRACTICAL_GUIDE.md
   - docs-template/SETUP_CLAUDE_CODE.md
-changeImpact: medium
+changeImpact: low
 visibility: public
 ---
 
@@ -23,7 +23,7 @@ visibility: public
 >
 > - [AIツール設定ベストプラクティス](AI_CONFIG_BEST_PRACTICES.md) - 設定ファイルの書き方
 > - [実践ガイド](PRACTICAL_GUIDE.md) - AI Spec Driven Development の全体ガイド
-> - [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - CLAUDE.md テンプレート
+> - [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - AGENTS.md テンプレート
 
 ## はじめに
 
@@ -346,7 +346,7 @@ Agent Skills の特徴:
 
 - [AIツール設定ベストプラクティス](AI_CONFIG_BEST_PRACTICES.md) - 設定ファイルの書き方全般
 - [実践ガイド セクション5](PRACTICAL_GUIDE.md#5-claude-skillsによる実践的活用) - Claude Skills の概要
-- [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - CLAUDE.md テンプレートと初期設定
+- [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - AGENTS.md テンプレートと初期設定
 - [Issue #297](https://github.com/feel-flow/ai-spec-driven-development/issues/297) - スキル設計ガイド + オーケストレーション例
 
 ### 外部リファレンス

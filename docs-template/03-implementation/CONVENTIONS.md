@@ -1,11 +1,11 @@
 ---
 title: "CONVENTIONS"
-version: "1.0.0"
+version: "1.0.1"
 status: "draft"
 owner: "@your-github-handle"
 created: "YYYY-MM-DD"
-updated: "2026-10-17"
-changeImpact: "medium"
+updated: "2026-12-22"
+changeImpact: "low"
 ---
 
 # CONVENTIONS.md - コーディング規約
@@ -80,8 +80,8 @@ docs/
 
 - **標準慣習**: `README.md`（GitHubの標準）
 - **AIツール設定**:
-  - `CLAUDE.md`（Claude Code用）
-  - `AGENTS.md`（全AIエージェント共通）
+  - `AGENTS.md`（全AIエージェント共通の唯一の入口）
+  - `CLAUDE.md`（標準では作らない。`AGENTS.md` を直接読めない環境の互換用）
   - `.github/copilot-instructions.md`（GitHub Copilot用）
   - `.cursorrules`（Cursor用）
 
@@ -158,8 +158,7 @@ my-project/
 │   ├── application/
 │   └── infrastructure/
 ├── README.md                     # 標準慣習
-├── CLAUDE.md                     # AIツール設定
-└── AGENTS.md                     # AIツール設定
+└── AGENTS.md                     # AIツール設定（全ツール共通の入口）
 ```
 
 ---
@@ -705,6 +704,10 @@ function processUserInput(input: unknown): void {
 ```
 
 ## Changelog
+
+### [1.0.1] - 2026-12-22
+
+- 特殊ファイルの例外と構成例を、`AGENTS.md` を全ツール共通の唯一の入口とする方針に合わせた（Issue #633）。
 
 ### [1.0.0] - 2026-10-17
 

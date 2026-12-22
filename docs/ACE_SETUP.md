@@ -1,10 +1,10 @@
 ---
 id: ace-setup
 title: ACE セットアップガイド
-version: 1.3.0
+version: 1.4.0
 status: active
 created: 2026-03-13
-updated: 2026-10-22
+updated: 2026-12-22
 owner: feel-flow
 tags: [ace, setup, knowledge-management, playbook]
 references:
@@ -116,8 +116,8 @@ claude plugin install ff-dev-toolkit@ff-dev-toolkit
 | `/knowledge-lookup` | 実装・レビューの着手前に Playbook と観測台帳を同時に引く                |
 
 - **コマンドのコピーは不要**: プロジェクトの `.claude/commands/` へ ACE のコマンドファイルを置かない。同名のコマンドが残っていると `/ace-curate` がそちらを呼び、プラグインの形式ゲートを通らない古い手順で追記されることがある
-- **PLAYBOOK.md の配置先を記録する**: Step 2 で既定（`docs/08-knowledge/`）から変えた場合は、そのパスを `CLAUDE.md` に書く（`AGENTS.md` があれば同じパスを書く）。プラグインは `AGENTS.md`・`CLAUDE.md`・`docs/MASTER.md` に書かれたパスから Playbook を探す
-- **着手前の参照経路を書く**: `CLAUDE.md` に「着手前に `/knowledge-lookup` で ACE Playbook と観測台帳（`docs/08-knowledge/OBSERVATIONS.md`）の両方を引く。台帳の `promoted`（対策 Issue あり。Issue が open なら対応中で、反映は未確認）と `mitigated`（対策の反映を確認済み）は対策あり、`active` だけが未対策」の 1 行を書く。`AGENTS.md` があれば同じ行を書く（Claude Code は `CLAUDE.md`、Codex 等は `AGENTS.md` を読む）
+- **PLAYBOOK.md の配置先を記録する**: Step 2 で既定（`docs/08-knowledge/`）から変えた場合は、そのパスを全ツール共通の入口である `AGENTS.md` に書く。プラグインは `AGENTS.md`・`CLAUDE.md`・`docs/MASTER.md` に書かれたパスから Playbook を探す
+- **着手前の参照経路を書く**: `AGENTS.md` に「着手前に `/knowledge-lookup` で ACE Playbook と観測台帳（`docs/08-knowledge/OBSERVATIONS.md`）の両方を引く。台帳の `promoted`（対策 Issue あり。Issue が open なら対応中で、反映は未確認）と `mitigated`（対策の反映を確認済み）は対策あり、`active` だけが未対策」の 1 行を書く。Claude Code も Codex 等も `AGENTS.md` を読むため、`CLAUDE.md` は作らない（直接読めない環境の互換策は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）
 - **既存チェック**: このガイドの 1.2.0 以前の手順でコピーした `.claude/commands/ace-curate.md` が残っている場合は、ユーザーに確認したうえで削除し、プラグインの `/ace-curate` に一本化する
 
 #### 指示ファイルへの ACE 運用ルール追記（GitHub Copilot / Cursor / Codex / その他）
@@ -324,6 +324,12 @@ PLAYBOOK.md のエントリ一覧セクション末尾に新エントリを追�
 ---
 
 ## Changelog
+
+### [1.4.0] - 2026-12-22
+
+#### 変更
+
+- Claude Code の設定で、Playbook の配置先と着手前の参照経路を書く先を `CLAUDE.md` から `AGENTS.md` へ変えた。`AGENTS.md` を全ツール共通の唯一の入口とし、`CLAUDE.md` を標準では作らない方針に合わせたもの（Issue #633）
 
 ### [1.3.0] - 2026-10-22
 

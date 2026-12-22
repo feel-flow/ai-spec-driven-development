@@ -80,10 +80,22 @@ Cursor は、AIネイティブなコードエディタで、以下の特徴が�
 
 ### ステップ1: .cursorrules ファイルの作成（15分）
 
-プロジェクトルートに `.cursorrules` を作成します：
+全 AI ツール共通のルールは、唯一の入口である `AGENTS.md` に書きます（作り方は [Claude Code セットアップガイド](./SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）。Cursor の Agent も `AGENTS.md` を読むため、`.cursorrules` には同じルールを複製せず、案内と Cursor 固有の指示だけを書きます：
 
 ```bash
 # プロジェクトルートで実行
+cat > .cursorrules << 'EOF'
+# Cursor 向けの案内
+
+共通ルールの正本は、プロジェクトルートの AGENTS.md です。作業を始める前に必ず読んでください。
+このファイルには Cursor 固有の指示だけを書きます。
+EOF
+```
+
+`AGENTS.md` を置かないプロジェクトでは、代わりに次の完全版テンプレートを使います：
+
+```bash
+# プロジェクトルートで実行（AGENTS.md を置かない場合だけ）
 cat > .cursorrules << 'EOF'
 # Cursor Rules for AI Spec-Driven Development
 
@@ -296,7 +308,7 @@ EOF
 
 ### ステップ2: プロジェクト固有のカスタマイズ（10分）
 
-あなたのプロジェクトに合わせて `.cursorrules` をカスタマイズします：
+あなたのプロジェクトに合わせて `AGENTS.md`（置かない場合は `.cursorrules`）にルールを追記します：
 
 **例1: Reactプロジェクトの場合**
 
@@ -545,14 +557,15 @@ interface User {
 
 ### 問題3: 生成されるコードが MASTER.md の規約に従わない
 
-**原因**: .cursorrules の内容が不十分、またはプロンプトが曖昧
+**原因**: AGENTS.md（または .cursorrules）の内容が不十分、またはプロンプトが曖昧
 
 **解決策**:
 
-1. **.cursorrules を更新**
+1. **ルールの記載を更新**
 
    ```
-   このガイドの完全版 .cursorrules テンプレートを使用
+   不足しているルールを AGENTS.md に追記
+   （AGENTS.md を置かない場合は、このガイドの完全版 .cursorrules テンプレートを使用）
    ```
 
 2. **プロンプトで明示的に指定**
@@ -698,8 +711,8 @@ Cursor のセットアップは以下の4ステップ：
    - Pro プラン推奨（月額 $20）
 
 2. **.cursorrules 作成**（25分）
-   - テンプレートをコピー
-   - プロジェクト固有のルールを追加
+   - `AGENTS.md` への案内を書く
+   - プロジェクト固有のルールは `AGENTS.md` に追加
 
 3. **ワークスペース設定**（10分）
    - .vscode/settings.json 作成
