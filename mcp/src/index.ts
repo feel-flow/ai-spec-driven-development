@@ -1,34 +1,17 @@
 /*
- * Low-level MCP Server (custom methods)
+ * AI 仕様駆動開発の文書を公開する MCP サーバー（stdio）
  * --------------------------------------------------------------
- * WHY: The historical high-level helpers (resource(), registerTool(), prompt())
- *      are not present in @modelcontextprotocol/sdk ^0.6.x, so we expose
- *      equivalent capabilities via explicit custom/* request handlers.
- * DESIGN:
- *   - Resources:   custom/resources/list, custom/resources/read
- *   - Tools:       custom/tools/list, custom/tools/call
- *   - (Planned) Prompts: custom/prompts/list, custom/prompts/get (future)
- * PATTERNS:
- *   - Zod schemas define each request (schema-first, fail fast)
- *   - All file access is confined under REPO_ROOT (basic path safety)
- *   - Virtual resources (search-index, spec-index) are generated on demand
- *   - Functions kept <30 lines (MASTER.md constraint) via small pure helpers
- * ERROR HANDLING:
- *   - Tool invocation returns structured { ok, error, ... } without throwing
- *   - File or access issues return coded errors (NOT_FOUND / ACCESS_DENIED)
- * SECURITY NOTES:
- *   - No arbitrary path traversal (prefix check)
- *   - No dynamic eval; glossary/spec parsing is string based only
- * EXTENSIBILITY:
- *   - To add prompts: create PROMPTS array + add handlers mirroring tools
- *   - To add new tool: use addTool(name, description, schemaDef, impl)
- * PERFORMANCE:
- *   - Indexes built once at startup; future optimization could add a lazy
- *     cache invalidation / watch if hot-reload is required.
+ * 公開するもの:
+ *   - ツール（tools/list, tools/call）: addTool() で登録した一覧を SDK の McpServer.registerTool() に渡す
+ *   - リソース（resources/list, resources/read）: 各 Markdown と 2 つの仮想索引（search-index, spec-index）
+ *   - プロンプトは公開していない
+ * ツールの追加: addTool(name, description, schemaDef, impl) を呼ぶ。引数には .describe() で説明を付ける
+ * エラー: 不正な引数と impl の例外は、SDK が isError: true の結果に変換する
+ * セキュリティ: 文書は必ず readRepoMarkdown で読む。リンクをたどった先が REPO_ROOT 配下にある Markdown だけを許す
+ * 一覧、検索索引、用語集、spec は起動時に 1 回だけ作る。文書の変更を反映するには再起動が必要
+ * （extract_section と Markdown の resources/read は、呼ばれるたびにファイルを読む）
  */
-// NOTE: SDK export paths (verified by package contents). Avoid deep /dist paths if package exports root.
-// Fallback to top-level server exports.
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import fs from 'fs';
@@ -37,6 +20,7 @@ import url from 'url';
 import { EXCERPT_PADDING_CHARS, SPEC_STATUS, SpecStatus } from './constants.js';
 import { SectionIndexEntry, SpecIndexResult, SpecRecordMeta, Glossary } from './types.js';
 import { splitSections, parseFrontMatter, buildGlossary } from './utils.js';
+import { resolveRepoMarkdown, toRepoPath } from './repo-path.js';
 
 // ---------- Paths ----------
 const __filename = url.fileURLToPath(import.meta.url);
@@ -48,7 +32,14 @@ const SPECS_DIR = path.join(DOCS_ROOT, 'specs');
 const GLOSSARY_PATH = path.join(DOCS_TEMPLATE_ROOT, '06-reference', 'GLOSSARY.md');
 
 // ---------- FS helpers ----------
-const readFileSafe = (p: string): string => { try { return fs.readFileSync(p, 'utf-8'); } catch { return ''; } };
+/** 文書の読み取りはすべてここを通す。リポジトリの外と Markdown 以外は読まない。 */
+const readRepoMarkdown = (file: string): string => {
+  const abs = resolveRepoMarkdown(REPO_ROOT, file);
+  if (!abs) throw new Error('File not found');
+  return fs.readFileSync(abs, 'utf-8');
+};
+/** 起動時の索引作り用。読めない文書は空として扱い、サーバーの起動を止めない。 */
+const readFileSafe = (p: string): string => { try { return readRepoMarkdown(toRepoPath(REPO_ROOT, p)); } catch { return ''; } };
 const listMarkdown = (dir: string): string[] => {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
@@ -66,7 +57,7 @@ const listMarkdown = (dir: string): string[] => {
 // ---------- Build indexes ----------
 const MD_FILES = [path.join(REPO_ROOT, 'README.md'), path.join(REPO_ROOT, 'ai_spec_driven_development.md'), ...listMarkdown(DOCS_ROOT), ...listMarkdown(DOCS_TEMPLATE_ROOT)].filter(f => fs.existsSync(f));
 const buildSearchIndex = (files: string[]): SectionIndexEntry[] => files.flatMap(f => {
-  const rel = path.relative(REPO_ROOT, f);
+  const rel = toRepoPath(REPO_ROOT, f);
   const text = readFileSafe(f);
   const sections = splitSections(text);
   if (!sections.length) return [{ file: rel, title: path.basename(f), content: text }];
@@ -84,7 +75,7 @@ const buildSpecIndex = (): SpecIndexResult => {
   const specs: SpecRecordMeta[] = []; const errors: SpecIndexResult['errors'] = [];
   for (const f of files) {
     const { meta, body } = parseFrontMatter(readFileSafe(f));
-    const rel = path.relative(REPO_ROOT, f);
+    const rel = toRepoPath(REPO_ROOT, f);
     const spec: SpecRecordMeta = { ...(meta as Record<string, unknown>), file: rel, body };
     const errs: string[] = [];
     const status = typeof spec.status === 'string' ? spec.status : undefined;
@@ -109,7 +100,7 @@ let GLOSSARY: Glossary = fs.existsSync(GLOSSARY_PATH) ? buildGlossary(readFileSa
 // ---------- Resource + Tool registries ----------
 interface ResourceEntry { id: string; uri: string; mimeType: string; description: string; }
 const RESOURCES: ResourceEntry[] = [
-  ...MD_FILES.map(f => ({ id: path.relative(REPO_ROOT, f), uri: `file://${path.resolve(f)}`, mimeType: 'text/markdown', description: 'Project documentation markdown' })),
+  ...MD_FILES.map(f => ({ id: toRepoPath(REPO_ROOT, f), uri: url.pathToFileURL(f).href, mimeType: 'text/markdown', description: 'Project documentation markdown' })),
   { id: 'virtual/search-index', uri: 'mcp://ai-spec-driven-development/search-index', mimeType: 'application/json', description: 'In-memory search index' },
   { id: 'virtual/spec-index', uri: 'mcp://ai-spec-driven-development/spec-index', mimeType: 'application/json', description: 'Specification metadata index' }
 ];
@@ -123,8 +114,8 @@ const addTool = (name: string, description: string, schemaDef: Record<string, z.
 };
 
 addTool('search', 'Keyword search over docs (title weighted).', {
-  query: z.string().min(1),
-  limit: z.number().int().min(1).max(20).default(5)
+  query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
+  limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
   const q = String(query).toLowerCase();
   const lim = Number(limit);
@@ -139,34 +130,32 @@ addTool('search', 'Keyword search over docs (title weighted).', {
 });
 
 addTool('extract_section', 'Extract a level-2 markdown heading section.', {
-  file: z.string(),
-  heading: z.string()
+  file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
+  heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
-  const rel = String(file); const abs = path.join(REPO_ROOT, rel);
-  if (!abs.startsWith(REPO_ROOT) || !fs.existsSync(abs)) throw new Error('File not found');
-  const sections = splitSections(readFileSafe(abs));
+  const sections = splitSections(readRepoMarkdown(String(file)));
   const found = sections.find(s => s.title.trim() === String(heading).trim());
   return found ? { title: found.title, content: found.content } : null;
 });
 
-addTool('glossary_lookup', 'Lookup a glossary term (case-insensitive).', { term: z.string() }, async ({ term }) => {
+addTool('glossary_lookup', 'Lookup a glossary term (case-insensitive).', { term: z.string().describe('Term to look up') }, async ({ term }) => {
   const key = Object.keys(GLOSSARY).find(k => k.toLowerCase() === String(term).toLowerCase());
   return key ? { term: key, definition: GLOSSARY[key] } : null;
 });
 
-addTool('list_docs', 'List documentation markdown file paths.', { prefix: z.string().optional() }, async ({ prefix }) => {
-  const rels = MD_FILES.map(f => path.relative(REPO_ROOT, f));
+addTool('list_docs', 'List documentation markdown file paths.', { prefix: z.string().optional().describe('Path prefix filter, e.g. docs-template/02-design/') }, async ({ prefix }) => {
+  const rels = MD_FILES.map(f => toRepoPath(REPO_ROOT, f));
   return prefix ? rels.filter(r => r.startsWith(String(prefix))) : rels;
 });
 
-addTool('spec_lookup', 'Retrieve spec by specId.', { specId: z.string().min(1) }, async ({ specId }) => {
+addTool('spec_lookup', 'Retrieve spec by specId.', { specId: z.string().min(1).describe('Spec ID, e.g. ASDD-AUTH-001') }, async ({ specId }) => {
   const s = SPEC_INDEX.specs.find(sp => (sp.specId || '').toLowerCase() === String(specId).toLowerCase());
   if (!s) return null; const { body, ...meta } = s; return { meta, body };
 });
 
 addTool('spec_search', 'Substring search over spec title, tags, summary.', {
-  query: z.string().min(1),
-  limit: z.number().int().min(1).max(20).default(5)
+  query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
+  limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
   const q = String(query).toLowerCase(); const lim = Number(limit);
   return SPEC_INDEX.specs.map(s => {
@@ -178,53 +167,29 @@ addTool('spec_search', 'Substring search over spec title, tags, summary.', {
   }).filter(Boolean).sort((a, b) => (b!.score - a!.score)).slice(0, lim);
 });
 
-// ---------- Zod request schemas ----------
-const ResourcesListRequest = z.object({ method: z.literal('custom/resources/list'), params: z.object({}).optional() });
-type ResourcesListReq = z.infer<typeof ResourcesListRequest>;
-const ResourcesReadRequest = z.object({ method: z.literal('custom/resources/read'), params: z.object({ id: z.string() }) });
-type ResourcesReadReq = z.infer<typeof ResourcesReadRequest>;
-const ToolsListRequest = z.object({ method: z.literal('custom/tools/list'), params: z.object({}).optional() });
-type ToolsListReq = z.infer<typeof ToolsListRequest>;
-const ToolsCallRequest = z.object({ method: z.literal('custom/tools/call'), params: z.object({ name: z.string(), args: z.record(z.string(), z.any()).optional() }) });
-type ToolsCallReq = z.infer<typeof ToolsCallRequest>;
-
 // ---------- Server init ----------
-const server = new Server({ name: 'ai-spec-driven-development-mcp', version: '0.3.0' }, { capabilities: { logging: {} } });
+const mcp = new McpServer({ name: 'ai-spec-driven-development-mcp', version: '0.3.0' }, { capabilities: { logging: {} } });
 
-// ---------- Request Handlers ----------
-server.setRequestHandler(ResourcesListRequest, async (_req: ResourcesListReq) => ({
-  resources: RESOURCES.map(r => ({ id: r.id, uri: r.uri, mimeType: r.mimeType, description: r.description }))
-}));
+// ---------- Standard handlers (tools/*, resources/*) ----------
+const readResource = (res: ResourceEntry): string => {
+  if (res.id === 'virtual/search-index') return JSON.stringify(SEARCH_INDEX, null, 2);
+  if (res.id === 'virtual/spec-index') return JSON.stringify({ generatedAt: new Date().toISOString(), ...SPEC_INDEX }, null, 2);
+  return readRepoMarkdown(res.id);
+};
 
-server.setRequestHandler(ResourcesReadRequest, async (req: ResourcesReadReq) => {
-  const id = req.params?.id;
-  const res = RESOURCES.find(r => r.id === id);
-  if (!res) return { error: 'NOT_FOUND', id };
-  if (res.id === 'virtual/search-index') return { id, contents: [{ uri: res.uri, mimeType: res.mimeType, text: JSON.stringify(SEARCH_INDEX, null, 2) }] };
-  if (res.id === 'virtual/spec-index') return { id, contents: [{ uri: res.uri, mimeType: res.mimeType, text: JSON.stringify({ generatedAt: new Date().toISOString(), ...SPEC_INDEX }, null, 2) }] };
-  const filePath = url.fileURLToPath(res.uri);
-  if (!filePath.startsWith(REPO_ROOT) || !fs.existsSync(filePath)) return { error: 'ACCESS_DENIED', id };
-  return { id, contents: [{ uri: res.uri, mimeType: res.mimeType, text: readFileSafe(filePath) }] };
-});
+for (const t of tools) {
+  // 引数の検証と、例外から isError への変換は SDK が行う。
+  // 結果は全件を JSON で本文に入れる（structuredContent を読まないクライアントでも使えるように）。
+  mcp.registerTool(t.name, { description: t.description, inputSchema: t.schema.shape }, async (args: Record<string, unknown>) => ({
+    content: [{ type: 'text' as const, text: JSON.stringify(await t.impl(args), null, 2) }]
+  }));
+}
 
-server.setRequestHandler(ToolsListRequest, async (_req: ToolsListReq) => ({
-  tools: tools.map(t => ({ name: t.name, description: t.description }))
-}));
-
-server.setRequestHandler(ToolsCallRequest, async (req: ToolsCallReq) => {
-  const name = req.params?.name;
-  const args = (req.params?.args as Record<string, unknown>) || {};
-  const t = tools.find(tt => tt.name === name);
-  if (!t) return { ok: false, error: 'UNKNOWN_TOOL', name };
-  const parsed = t.schema.safeParse(args);
-  if (!parsed.success) return { ok: false, error: 'INVALID_ARGS', issues: parsed.error.issues };
-  try {
-    const data = await t.impl(parsed.data as Record<string, unknown>);
-    return { ok: true, tool: name, data };
-  } catch (e) {
-    return { ok: false, error: 'EXECUTION_FAILED', message: (e as Error).message };
-  }
-});
+for (const r of RESOURCES) {
+  mcp.registerResource(r.id, r.uri, { mimeType: r.mimeType, description: r.description }, async () => ({
+    contents: [{ uri: r.uri, mimeType: r.mimeType, text: readResource(r) }]
+  }));
+}
 
 // ---------- Check mode ----------
 if (process.argv.includes('--check')) {
@@ -234,5 +199,5 @@ if (process.argv.includes('--check')) {
 
 // ---------- Start server ----------
 const transport = new StdioServerTransport();
-await server.connect(transport);
-console.error('[mcp] server started (low-level custom methods)');
+await mcp.connect(transport);
+console.error('[mcp] server started (stdio)');

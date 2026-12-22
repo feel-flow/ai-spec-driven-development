@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MCP server exposing AI spec-driven development docs as resources, tools, and prompts",
+  "description": "MCP server exposing AI spec-driven development docs as resources and tools",
   "main": "dist/index.js",
   "engines": {
     "node": ">=24.0.0"
@@ -13,6 +13,7 @@
     "start": "npm run build && node dist/index.js",
     "dev": "node --loader ts-node/esm src/index.ts",
     "check": "npm run build && node dist/index.js --check",
+    "pretest": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest"
   },
