@@ -42,7 +42,8 @@ Output format:
 ### Important Issues
 - file:line - description (or "None")
 
-### Verdict: PASS or FAIL
+### Verdict: <verdict>
+Replace <verdict> with exactly one word: PASS or FAIL.
 If ANY Critical OR Important issues exist, verdict MUST be FAIL.
 PROMPT
             ;;
@@ -79,7 +80,8 @@ Output format:
 ### Important Issues
 - file:line - description (or "None")
 
-### Verdict: PASS or FAIL
+### Verdict: <verdict>
+Replace <verdict> with exactly one word: PASS or FAIL.
 If ANY Critical OR Important issues exist, verdict MUST be FAIL.
 PROMPT
             ;;
@@ -116,7 +118,8 @@ Output format:
 ### Important Issues
 - file:line - description (or "None")
 
-### Verdict: PASS or FAIL
+### Verdict: <verdict>
+Replace <verdict> with exactly one word: PASS or FAIL.
 If ANY Critical OR Important issues exist, verdict MUST be FAIL.
 PROMPT
             ;;
@@ -152,7 +155,8 @@ Output format:
 ### Important Issues
 - file:line - description (or "None")
 
-### Verdict: PASS or FAIL
+### Verdict: <verdict>
+Replace <verdict> with exactly one word: PASS or FAIL.
 If ANY Critical OR Important issues exist, verdict MUST be FAIL.
 PROMPT
             ;;
@@ -190,7 +194,8 @@ Output format:
 ### Important Issues
 - file:line - description (or "None")
 
-### Verdict: PASS or FAIL
+### Verdict: <verdict>
+Replace <verdict> with exactly one word: PASS or FAIL.
 If ANY Critical OR Important issues exist, verdict MUST be FAIL.
 PROMPT
             ;;
