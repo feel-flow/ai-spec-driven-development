@@ -383,7 +383,8 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
           {
             "type": "command",
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
-            "args": []
+            "args": [],
+            "timeout": 10
           }
         ]
       }
@@ -398,19 +399,36 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
 #!/bin/bash
 # .claude/hooks/check-branch-status.sh
 
-current_branch=$(git branch --show-current)
 main_branch="develop"
+ls_remote_no_match=2 # git ls-remote --exit-code が「一致する ref がない」ときに返す値
 
-# マージ済みブランチかチェック
-if [ "$current_branch" != "$main_branch" ]; then
-  merged=$(git branch --merged $main_branch | grep "^[* ]*$current_branch$")
+# detached HEAD と main_branch では何もしない
+current_ref=$(git symbolic-ref --quiet HEAD 2>/dev/null) || exit 0
+current_branch=${current_ref#refs/heads/}
+[ "$current_branch" = "$main_branch" ] && exit 0
 
-  if [ -n "$merged" ]; then
-    echo "⚠️ Warning: Current branch '$current_branch' has been merged to $main_branch"
-    echo "Consider switching to $main_branch: git checkout $main_branch && git pull"
-  fi
+# 一度 push したブランチだけ調べる（upstream が同じ名前のリモートブランチを指すか、push 先の追跡 ref が残っている）
+remote=""
+if [ "$(git config "branch.$current_branch.merge")" = "refs/heads/$current_branch" ]; then
+  remote=$(git config "branch.$current_branch.remote")
+else
+  for r in "$(git for-each-ref --format='%(push:remotename)' "$current_ref")" origin; do
+    git show-ref --verify --quiet "refs/remotes/$r/$current_branch" && remote="$r" && break
+  done
 fi
+[ -n "$remote" ] || exit 0
+
+# push したブランチがリモートから消えていれば、マージ済みの可能性がある
+git ls-remote --exit-code --heads "$remote" "refs/heads/$current_branch" >/dev/null 2>&1
+if [ $? -eq "$ls_remote_no_match" ]; then
+  echo "⚠️ Warning: Current branch '$current_branch' no longer exists on $remote (its PR may have been merged)"
+  echo "Consider switching to $main_branch: git checkout $main_branch && git pull"
+fi
+
+exit 0
 ```
+
+`git branch --merged` は判定に使いません。コミットの無い新しいブランチを「マージ済み」と扱い、Squash merge されたブランチは見つけられないためです。
 
 **利点**:
 

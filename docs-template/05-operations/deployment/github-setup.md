@@ -143,33 +143,36 @@ version-resolver:
 3. ワークフローが有効であれば Release Draft が更新される
 4. Releasesページで確認
 
-## 3. ワークフロースクリプトの使用
+## 3. 推奨ワークフロー
 
-`scripts/ai-workflow.sh` を使用すると、標準的なワークフローを簡単に実行できます。
+Issueの作成からPRの作成までは、GitHub CLI（`gh`）と `git` で進めます。各ステップの詳細は [Git Workflow](./git-workflow.md#ワークフローステップ) を参照してください。
 
 ### 新機能開発の開始
 
 ```bash
-./scripts/ai-workflow.sh start-feature "ユーザー認証機能" "JWT認証を実装"
+# enhancement ラベル付きのIssueを作成し、番号を取り出す
+ISSUE_URL=$(gh issue create --title "feat: ユーザー認証機能" --body "JWT認証を実装" --label "enhancement" --assignee "@me")
+ISSUE_NUM=$(echo "$ISSUE_URL" | grep -oE '[0-9]+$')
+
+# developの最新からブランチを作成
+git checkout develop
+git pull origin develop
+git checkout -b "feature/${ISSUE_NUM}-user-auth"
 ```
-
-自動的に：
-
-1. `enhancement` ラベル付きのIssueを作成
-2. `feature/#123-user-auth` ブランチを作成
-3. 開発を開始できる状態に
 
 ### PR作成
 
+変更をコミットしてから、同じシェルで実行します。
+
 ```bash
-./scripts/ai-workflow.sh create-pr
+# 変更をプッシュ
+git push -u origin HEAD
+
+# develop向けのPRを作成（Issueと同じラベルを付ける）
+gh pr create --base develop --title "feat: ユーザー認証機能" --body "Closes #${ISSUE_NUM}" --label "enhancement"
 ```
 
-自動的に：
-
-1. 変更をプッシュ
-2. PRを作成（適切なラベル付き）
-3. 組織の方針で GitHub Actions を使う場合、Release Drafter が起動する
+PR本文に書く内容は [ステップ5: Pull Request作成](./git-workflow.md#ステップ5-pull-request作成) にあります。Release Drafter のワークフローを有効にしている場合は、PRのラベルがリリースノートの分類に使われます。
 
 ## 4. 標準化されたラベル体系のメリット
 
@@ -279,6 +282,6 @@ gh pr create --title "perf: Optimize build process" --label "enhancement"
 - ✅ **標準化されたラベル体系** - GitHubデフォルト + 最小限のカスタム
 - ✅ **バージョニングの見通し** - ラベルに基づくセマンティック方針（手動 or Release Drafter 自動）
 - ✅ **リリースノート** - 自動化する場合は Release Drafter。ソースリポの主軸は [移行設計](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs/NO_GITHUB_ACTIONS_MIGRATION_DESIGN.md) の手動フロー
-- ✅ **効率的なワークフロー** - スクリプトによる補助（`gh` 等）
+- ✅ **効率的なワークフロー** - `gh` と `git` による標準手順
 
 AI Spec-Driven Developmentの推奨設定が完了しました。

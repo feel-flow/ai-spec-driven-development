@@ -60,7 +60,7 @@ your-project/
 
 ### モード1: Copilot CLI セッション分離（推奨）
 
-`scripts/copilot-review.sh` が5つの専門レビュアーを並列で `copilot -p` 実行。`scripts/multi-agent.sh` を使えば、Claude/Codex/Copilot/Gemini/Cursor の5つのCLIで同時にクロスモデルレビューが可能です。
+`scripts/copilot-review.sh` が5つの専門レビュアーを並列で `copilot -p` 実行。`scripts/multi-agent.sh` を使えば、Claude/Codex/Gemini/Cursor の4つのCLIで同時にクロスモデルレビューが可能です（Copilot は従量課金のため、`--cli copilot-cli` を付けたときだけ実行します）。
 
 ### モード2: 動的 `read_file` 読み込み（フォールバック）
 
@@ -686,14 +686,14 @@ tools:
 
 ### Review Router（推奨）
 
-PR作成後に `@review-router` を呼び出すだけで、変更内容を自動分析し、
-必要なスキルファイルを動的に読み込んでレビューを実行します。
+PR作成後に `@review-router` を呼び出すだけで、レビューを実行します。
+モード1では決まった観点を、モード2では変更内容に応じて選んだスキルを実行します。
 
 ```text
 @review-router このPRをレビューして
 ```
 
-`@review-router` は以下を自動判定します：
+モード2では、以下の規則でスキルを選びます：
 
 - **常に実行**: Code Review、Error Handler Hunt
 - **条件付き**: Test Analysis、Type Design Analysis、Comment Analysis、Code Simplification
@@ -721,7 +721,7 @@ PR作成後に `@review-router` を呼び出すだけで、変更内容を自動
 @review-router このPRをレビューして
 ```
 
-ルーターが自動的に必要なスキルを判定・実行し、統合レポートを出力。
+ルーターがモードに応じてスキルを実行し、統合レポートを出力。
 
 #### コミット前（軽量チェック）
 
