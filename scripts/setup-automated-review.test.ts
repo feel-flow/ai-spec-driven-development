@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -53,15 +54,15 @@ const BLOCK_MARKER = "<!-- CRITICAL_BLOCK -->";
 
 /**
  * $REPORT_BODY があれば統合レポートを書き、$CODEX_EXIT で終わる。無ければ、省略されたときと同じく何も書かずに 0 で終わる。
- * $SAME_TIME_AS があれば、レポートの更新時刻をそのファイルにそろえる
+ * 本物のレポートには生成時刻が入り、書くたびに内容が変わる。代役はプロセス番号で同じことをする
  */
 const STUB_CODEX_REVIEW = `#!/bin/bash
 echo "codex-review $*" >> "$CALL_LOG"
 if [ -n "\${REPORT_BODY:-}" ]; then
   report="\${REPORT_PATH:-${REPORT}}"
   mkdir -p "\${report%/*}"
-  printf '%s\\n' "$REPORT_BODY" > "$report"
-  if [ -n "\${SAME_TIME_AS:-}" ]; then touch -r "$SAME_TIME_AS" "$report"; fi
+  printf '%s\\n' "Generated: $$" "$REPORT_BODY" > "$report"
+  if [ -n "\${REPORT_TIME:-}" ]; then touch -t "$REPORT_TIME" "$report"; fi
 fi
 exit "\${CODEX_EXIT:-0}"
 `;
@@ -195,10 +196,13 @@ describe("pre-commit hook: codex だけがある環境（Issue #657）", () => {
     expect(skipped.output).toContain("not checked for critical issues");
   });
 
-  it("レポートの更新時刻が開始の目印と同じでも、今回のものとして判定する", () => {
-    const started = shellPath(join(stubDir, "started"));
-    writeExecutable(join(stubDir, "mktemp"), `#!/bin/sh\n: > "${started}"\necho "${started}"\n`);
-    expect(commit({ REPORT_BODY: CRITICAL, SAME_TIME_AS: started }).committed).toBe(false);
+  it("今回のレポートかどうかの判定は、更新時刻に左右されない", () => {
+    // 時刻の精度が粗い環境では、前回のレポートと今回の開始が同時刻になりうる。前後どちらへずれても結果は変わらない
+    expect(commit({ REPORT_BODY: CRITICAL, REPORT_TIME: "200001010000" }).committed).toBe(false);
+    const future = new Date("2100-01-01T00:00:00Z");
+    utimesSync(join(dir, REPORT), future, future);
+    const skipped = commit({});
+    expect(skipped.committed, skipped.output).toBe(true);
   });
 
   it.skipIf(!YQ).each([

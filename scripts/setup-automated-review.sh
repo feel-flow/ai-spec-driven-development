@@ -321,11 +321,10 @@ codex_report_path() {
 }
 
 check_codex_report() {
-    codex_report="$(codex_report_path)"
-
     # レビューが省略されたときも 0 が返り、前回のレポートが残る。今回書かれたものだけを判定する。
-    # 開始の目印と更新時刻が同じなら、今回のものとみなして判定する。
-    if [ ! -e "$PROJECT_ROOT/$codex_report" ] || [ -n "$(find "$1" -newer "$PROJECT_ROOT/$codex_report")" ]; then
+    # レポートには生成時刻が入るので、書き直されれば必ず内容が変わる。
+    if [ ! -e "$PROJECT_ROOT/$codex_report" ] ||
+        [ "$(cksum "$PROJECT_ROOT/$codex_report" 2>/dev/null)" = "$previous_report" ]; then
         echo "Codex review wrote no new report to $codex_report - not checked for critical issues"
         return 0
     fi
@@ -343,14 +342,10 @@ check_codex_report() {
 }
 
 run_codex_review() {
-    review_started="$(mktemp)" || return 1
-    codex_status=0
-    "$PROJECT_ROOT/scripts/codex-review.sh" --staged || codex_status=$?
-    if [ "$codex_status" -eq 0 ]; then
-        check_codex_report "$review_started" || codex_status=$?
-    fi
-    rm -f "$review_started"
-    return "$codex_status"
+    codex_report="$(codex_report_path)"
+    previous_report="$(cksum "$PROJECT_ROOT/$codex_report" 2>/dev/null)" || previous_report="none"
+    "$PROJECT_ROOT/scripts/codex-review.sh" --staged || return 1
+    check_codex_report
 }
 
 for entry in $CLI_ENTRIES; do
