@@ -305,13 +305,61 @@ PROJECT_ROOT="$(git rev-parse --show-toplevel)"
 # (Copilot CLI is metered — excluded from auto-selection. Opt in: bash scripts/copilot-review.sh)
 CLI_ENTRIES="claude:claude-review.sh codex:codex-review.sh gemini:gemini-review.sh cursor-agent:cursor-review.sh"
 
+# codex-review.sh（ff-dev-toolkit へ委譲）は、レビューが完走すると Critical があっても 0 を返す。
+# そこで、toolkit が統合レポートに付ける印を見て、Critical があれば失敗にする。
+
+# 統合レポートのパス。出力先は toolkit の設定で変えられるので、同じ設定ファイルの同じキーを読む。
+# yq や設定ファイルが無ければ、toolkit と同じく既定の出力先になる。
+codex_report_path() {
+    config="${MULTI_AGENT_CONFIG:-$PROJECT_ROOT/.claude/agent-config.yaml}"
+    key=".output_dir"
+    if [ "$(yq -r '.version' "$config" 2>/dev/null)" = "2.0" ]; then
+        key=".tasks.review.output_dir"
+    fi
+    output_dir="$(yq -r "$key // \"\"" "$config" 2>/dev/null)" || output_dir=""
+    echo "${output_dir:-.review-results}/integrated-report.md"
+}
+
+check_codex_report() {
+    # レビューが省略されたときも 0 が返り、前回のレポートが残る。今回書かれたものだけを判定する。
+    # レポートには生成時刻が入るので、書き直されれば必ず内容が変わる。
+    if [ ! -e "$PROJECT_ROOT/$codex_report" ] ||
+        [ "$(cksum "$PROJECT_ROOT/$codex_report" 2>/dev/null)" = "$previous_report" ]; then
+        echo "Codex review wrote no new report to $codex_report - not checked for critical issues"
+        return 0
+    fi
+
+    # 指摘の本文が印を引用することもあるので、行の全文一致で探す。
+    # toolkit は、判定できない結果にも同じ印を付ける。
+    marker_status=0
+    grep -qxF -e '<!-- CRITICAL_BLOCK -->' "$PROJECT_ROOT/$codex_report" || marker_status=$?
+    case "$marker_status" in
+        0) echo "Critical issues found, or the result could not be judged. See $codex_report" ;;
+        1) return 0 ;;
+        *) echo "Could not read $codex_report" ;;
+    esac
+    return 1
+}
+
+run_codex_review() {
+    codex_report="$(codex_report_path)"
+    previous_report="$(cksum "$PROJECT_ROOT/$codex_report" 2>/dev/null)" || previous_report="none"
+    "$PROJECT_ROOT/scripts/codex-review.sh" --staged || return 1
+    check_codex_report
+}
+
 for entry in $CLI_ENTRIES; do
     cmd="${entry%%:*}"
     script="${entry##*:}"
 
     if command -v "$cmd" >/dev/null 2>&1 && [ -f "$PROJECT_ROOT/scripts/$script" ]; then
-        "$PROJECT_ROOT/scripts/$script" --staged
-        exit_code=$?
+        # husky は hook を sh -e で実行する。失敗を || で受けないと、下の案内を出す前に終わる。
+        exit_code=0
+        if [ "$cmd" = "codex" ]; then
+            run_codex_review || exit_code=$?
+        else
+            "$PROJECT_ROOT/scripts/$script" --staged || exit_code=$?
+        fi
 
         if [ $exit_code -ne 0 ]; then
             echo ""
@@ -350,8 +398,11 @@ You are a code review orchestrator. Execute the review script and analyze result
 
 Run the automated review script:
 ```bash
-bash scripts/claude-review.sh --branch
+CLAUDECODE= bash scripts/claude-review.sh --branch
 ```
+
+- Keep the `CLAUDECODE=` prefix. Without it, the script detects the Claude Code session, skips the review, and still exits 0.
+- Run the command in the background. Each reviewer can take up to 10 minutes, which is also the longest Bash timeout (600000 ms), so a foreground run can be cut off before the results table is printed.
 
 This executes 5 specialized reviewers in parallel:
 - **code-reviewer**: Security, bugs, logic errors, resource leaks
@@ -373,13 +424,13 @@ Review the output table and detailed findings:
 Based on results:
 - If all PASS: Confirm ready to commit/create PR
 - If any FAIL: List specific fixes needed with file:line references
-- If TIMEOUT/ERROR: Suggest re-running with `REVIEW_TIMEOUT_SEC=900`
+- If TIMEOUT/ERROR: Suggest re-running with `CLAUDECODE= REVIEW_TIMEOUT_SEC=900 bash scripts/claude-review.sh --branch`
 
 ### Alternative CLI Options
 
 ```bash
-# Review staged changes only (pre-commit mode)
-bash scripts/claude-review.sh --staged
+# Review staged changes only
+CLAUDECODE= bash scripts/claude-review.sh --staged
 
 # Use a different AI CLI
 bash scripts/codex-review.sh --base develop

@@ -192,10 +192,10 @@ SKIP_CLAUDE_REVIEW=1 git commit -m "chore: 設定ファイルの更新"
 
 時間切れ（`TIMEOUT`）、CLI のエラーや判定を読み取れない出力（`ERROR`）も `PASS` ではないため、コミットはブロックされます。
 
-次の場合は、この基準でコミットが止まることはありません:
+次の場合は、判定のしかたが変わります:
 
-- **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。指摘は `.review-results/integrated-report.md` に出力され、Critical があってもコミットは止まりません（レビューが完走しなかったときは止まります）
-- **Claude Code のセッション内での `git commit`**: `scripts/claude-review.sh` がレビューを省略し、コミットを通します
+- **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。コミットをブロックするのは、Critical の指摘があるとき、レビューの結果を判定しきれなかったとき、レビューが完走しなかったときです。Important に当たる Warning ではブロックしません。テスト観点（`test-analysis`）など、ff-dev-toolkit がブロックの対象から外している観点だけの Critical でもブロックしません。指摘は `.review-results/integrated-report.md` に出力されます（ff-dev-toolkit の設定で出力先を変えたときは、その場所）
+- **Claude Code のセッション内での `git commit`**: `scripts/claude-review.sh` がレビューを省略し、コミットを通します。`npm run code-review` も省略されます。セッション内でレビューするには `/code-review` を使います
 - **`claude`・`codex`・`gemini`・`cursor-agent` のどれも無い環境**: 警告を表示し、コミットを通します
 
 以下は `code-reviewer` の分類です。ほかの4種も、それぞれの観点で見つけた問題を Critical と Important に分け、同じ基準で判定します。観点の全文は `scripts/review-prompts.sh` にあります。
