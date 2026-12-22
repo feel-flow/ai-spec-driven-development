@@ -775,13 +775,14 @@ Windows の Git Bash では `tests/run-all.sh` が 2 時間超で完走せず、
 
 ### OBS-050: ff-dev-toolkit のレビュー走行中ガードは、書き込み先が凍結ツリー外（変数展開した scratchpad パス）や別 worktree の ref 操作でも deny するため、レビュアー起動前に push と ref 更新を済ませないと待ちが積み上がる
 
-| Kind | problem | Count | 1 |
-| First | 2026-10-16 | Last | 2026-10-16 |
+| Kind | problem | Count | 2 |
+| First | 2026-10-16 | Last | 2026-12-22 |
 | Status | active | Issue | なし |
 
 pr-review-toolkit 系のサブエージェントが走る間、hook はリポジトリ配下での `git merge` / `commit --amend` / `branch -f` と、書き込み先を判定できないコマンド（変数展開パスへの `sed` / `python`）を止める。レビュアーは `git show` しか読まないので実害は無いが、deny のたびに override（`FF_REVIEW_LOCK_OVERRIDE=1`。`sed` には効かない）や Write ツールへの切り替えが要る → レビュアーを起動する前に、必要な push・ブランチ更新・PR 本文の下書きを終える。scratchpad は Write ツールで書く
 
 - 2026-10-16: PR #578 / #579 / #580 のレビュー走行中に計 5 回 deny（別ブランチの merge、別 worktree の amend、scratchpad への sed・python）。override は git / python に効き sed には効かず、Write ツールで回避（初回）
+- 2026-12-22: Issue #647 / PR #649。レビューの走行中に、スクラッチパッドへ書き込む heredoc の Python が 1 回 deny された。Write ツールに切り替えて続けた
 
 ---
 
@@ -944,7 +945,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-062: 起票前に再現して原因を 1 つに絞り、過去の過大見積もりの記録を見てから積むと、乖離率が記録帯に収まる
 
-| Kind | keep | Count | 3 |
+| Kind | keep | Count | 4 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | mitigated | Issue | skill:create-issue |
 
@@ -953,6 +954,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 - 2026-12-22: Issue #634 / PR #636。AI 予定 1.5h → 実績 1.0h（hook 実測 wallclock 0.4h）、乖離率 0.67。集計母集団 5 件のうち、帯（0.50〜2.00）に収まったのはこの 1 件だけ（初回）
 - 2026-12-22: Issue #633 / PR #635（文書 13 件）。OBS-029 を見てレビュー対応分を実装分の半分で積み、AI 予定 1.5h → 実績 1.0h（hook 実測 wallclock 0.7h）、乖離率 0.67。不具合の再現は無く、過大見積もりの記録を見て積む側だけが当てはまる。起票時点で実装は済んでいた
 - 2026-12-22: Issue #637 / PR #638（文書 14 件）。OBS-029 と #633 の実績を見て AI 予定 1.5h → 実績 1.0h（hook 実測 wallclock 0.9h）、乖離率 0.67。Count 3 で定着の提案は見送り: 過去の実績と見積もりの観測を引いてから積む手順は、`create-issue` の「過去実績の参照（3 層すべて）」に既にある
+- 2026-12-22: Issue #647 / PR #649。起票前に再現して原因を絞ってから積み、AI 予定 2.0h（起票後に足した範囲の 0.5h を含む）→ 実績 1.0h（hook 実測 wallclock 0.8h）、乖離率 0.50 で帯の下端に収まった。参照先の `create-issue`「過去実績の参照」が実在することも確認した
 
 ---
 
@@ -989,7 +991,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-065: Issue の「参照ドキュメント（必ず読む）」を着手時に確かめないと、必読文書を一部しか読んでいないことにマージ前の照合まで気付かない
 
-| Kind | problem | Count | 2 |
+| Kind | problem | Count | 3 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | active | Issue | なし |
 
@@ -997,6 +999,7 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 - 2026-12-22: Issue #637 / PR #638。`MASTER.md` は版の規則など一部の検索と抜粋だけで進め、全文を読んだのはマージ直前だった。規則に反する変更は無く、手戻りは起きなかった（初回）
 - 2026-12-22: Issue #646 / PR #648。`PATTERNS.md` と `TESTING.md` を読んだのは、マージ直前の照合だった。矛盾する変更は無かったが、`TESTING.md` の「変異テストの結果を検査の先頭コメントへ書く」作法に気付いたのもこの時点で、テストには反映せず Issue の完了報告に表を残した
+- 2026-12-22: Issue #647 / PR #649。必須の `PATTERNS.md` と推奨の `TESTING.md` を開いたのは、マージ後の振り返りだった。参照欄をチェックボックスなしで書いたため、マージ前の照合でも気付かなかった。`TESTING.md` の「変異の結果を検査の先頭コメントへ書き戻す」に沿っておらず、結果は PR 本文にだけ残った。Count 3 で改善を提案（承認待ち）
 
 ---
 
@@ -1046,14 +1049,15 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-069: 未ログインの CLI を含めてクロスモデルレビューを起動すると、他のレーンが完走しても全体が終了コード 1 になり、指摘による失敗と見分けるためにログを読むことになる
 
-| Kind | problem | Count | 2 |
+| Kind | problem | Count | 3 |
 | First | 2026-12-22 | Last | 2026-12-22 |
-| Status | active | Issue | なし |
+| Status | mitigated | Issue | skill:retrospective |
 
 `--dry-run` の起動前確認は未ログインの grok-cli を「確かめられない（通常どおり起動する）」と表示するだけで、起動は止まらない → 未ログインと分かっている CLI は `--exclude-cli` で外して起動する。終了コードが非 0 のときは、統合レポートの「未完了の観点」で認証の失敗か指摘かを先に分ける。
 
 - 2026-12-22: Issue #639 / PR #640。claude-code と codex-cli は指摘 0 件で完走したが、grok-cli が `Not signed in` で失敗し、全体が終了コード 1 になった。次のレビューは `--exclude-cli grok-cli` で起動し、終了コード 0 で終わった（初回）
 - 2026-12-22: Issue #646 / PR #648。`--dry-run` で grok-cli が「確かめられない」と出たまま外さずに起動し、claude-code と codex-cli は完走したが、grok-cli が `Not signed in` で失敗して全体が終了コード 1 になった
+- 2026-12-22: Issue #647 / PR #649。1 巡目は grok-cli を外さずに起動し、`Not signed in` で全体が終了コード 1 になった。2 巡目は `--exclude-cli grok-cli` で起動し、終了コード 0 で終わった。昇格見送り（許容範囲・上位原則/推論委譲）: 他のレーンの結果は失われず、ログを 1 回読めば見分けられ、避け方も本文にある
 
 ---
 
@@ -1075,13 +1079,14 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 
 ### OBS-071: 続きの作業を別セッションへ頼むとき「先行 PR が未マージなら待つ」とだけ書くと、重ならないファイルの作業まで止まる
 
-| Kind | problem | Count | 1 |
+| Kind | problem | Count | 2 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | active | Issue | なし |
 
 依頼先は着手前に止まり、待つか先行 PR のブランチに重ねるかを聞き返してくる → 依頼文を書く前に先行 PR の変更ファイルを `git diff --name-only` で調べ、今できる範囲とマージ後に回すファイルを分けて書く。
 
 - 2026-12-22: PR #644 のレビューで見つけた問題を 3 件の別セッションに分けた。うち 2 件の依頼文に「未マージなら指示を待つ」と書いたため、どちらも着手前に止まって確認の往復が 1 回ずつ起きた。重なるのは 1 件目が 1 ファイル、2 件目が 2 ファイルだけで、範囲を分けて返すとすぐに進んだ（初回）
+- 2026-12-22: PR #649 のレビューで見つけた 2 件を別セッションに頼むとき、依頼文に「未マージなら指示を待つ」と書いたため、着手前に止まって確認の往復が 1 回起きた。重なるのは 1 ファイルの離れた行だけで、条件を外すとすぐに進んだ
 
 ---
 
