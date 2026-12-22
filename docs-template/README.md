@@ -4,7 +4,7 @@ AI 仕様駆動開発フレームワークの **テンプレート集**。本ド
 
 > **使い方の概観**: ルート [README.md](../README.md) の「導入方法」セクションを参照。
 >
-> **「コア 7 文書」の正しい定義**: 本フレームワークの「コア 7 文書」は `MASTER.md` / `PROJECT.md` / `ARCHITECTURE.md` / `DOMAIN.md` / `PATTERNS.md` / `TESTING.md` / `DEPLOYMENT.md` の 7 ファイルを指し、番号付きフォルダ（`01-context/` 等）配下に分散配置されています。詳細はルートの [CLAUDE.md](../CLAUDE.md) と [MASTER.md](./MASTER.md) を参照。
+> **「コア 7 文書」の正しい定義**: 本フレームワークの「コア 7 文書」は `MASTER.md` / `PROJECT.md` / `ARCHITECTURE.md` / `DOMAIN.md` / `PATTERNS.md` / `TESTING.md` / `DEPLOYMENT.md` の 7 ファイルを指し、番号付きフォルダ（`01-context/` 等）配下に分散配置されています。詳細はルートの [AGENTS.md](../AGENTS.md) と [MASTER.md](./MASTER.md) を参照。
 
 ---
 
@@ -79,7 +79,7 @@ docs-template/
 以下は **慣習・ツール都合** で規則と異なる命名を許容します。新規追加時にこのリストを拡張する場合は PR 説明欄で理由を明記してください。
 
 - `README.md` — Markdown プロジェクトの標準的慣習
-- `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` — AI ツール向けの特殊ファイル（ファイル名がツール側で固定されている）
+- `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` — AI ツール向けの特殊ファイル（ファイル名がツール側で固定されている）。全ツール共通の入口は `AGENTS.md` とし、`CLAUDE.md` は標準では作らない（`AGENTS.md` を直接読めない環境の互換用）
 - `.github/copilot-instructions.md` — GitHub Copilot が固定ファイル名を要求
 - `.cursorrules` — Cursor が固定ファイル名を要求
 

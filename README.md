@@ -216,7 +216,7 @@ docs/
 
 | ツール         | ガイド                                                             | 設定ファイル                      |
 | -------------- | ------------------------------------------------------------------ | --------------------------------- |
-| Claude Code    | [SETUP_CLAUDE_CODE.md](./docs-template/SETUP_CLAUDE_CODE.md)       | `CLAUDE.md`                       |
+| Claude Code    | [SETUP_CLAUDE_CODE.md](./docs-template/SETUP_CLAUDE_CODE.md)       | `AGENTS.md`（全ツール共通）       |
 | GitHub Copilot | [SETUP_GITHUB_COPILOT.md](./docs-template/SETUP_GITHUB_COPILOT.md) | `.github/copilot-instructions.md` |
 | Cursor         | [SETUP_CURSOR.md](./docs-template/SETUP_CURSOR.md)                 | `.cursorrules`                    |
 

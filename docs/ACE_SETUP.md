@@ -1,10 +1,10 @@
 ---
 id: ace-setup
 title: ACE セットアップガイド
-version: 1.3.0
+version: 1.4.0
 status: active
 created: 2026-03-13
-updated: 2026-10-22
+updated: 2026-12-22
 owner: feel-flow
 tags: [ace, setup, knowledge-management, playbook]
 references:
@@ -96,8 +96,7 @@ visibility: public
 
 - **(a) Claude Code** — ff-dev-toolkit プラグインのスキル（`/ace-curate` 等）を使う。コマンドファイルのコピーは不要
 - **(b) GitHub Copilot** — `.github/copilot-instructions.md` に追記
-- **(c) Cursor** — `.cursorrules` に追記
-- **(d) Codex / その他の AI エージェント** — `AGENTS.md` に追記
+- **(c) Cursor / Codex / その他の AI エージェント** — 全ツール共通の入口である `AGENTS.md` に追記
 
 #### Claude Code の設定
 
@@ -116,20 +115,22 @@ claude plugin install ff-dev-toolkit@ff-dev-toolkit
 | `/knowledge-lookup` | 実装・レビューの着手前に Playbook と観測台帳を同時に引く                |
 
 - **コマンドのコピーは不要**: プロジェクトの `.claude/commands/` へ ACE のコマンドファイルを置かない。同名のコマンドが残っていると `/ace-curate` がそちらを呼び、プラグインの形式ゲートを通らない古い手順で追記されることがある
-- **PLAYBOOK.md の配置先を記録する**: Step 2 で既定（`docs/08-knowledge/`）から変えた場合は、そのパスを `CLAUDE.md` に書く（`AGENTS.md` があれば同じパスを書く）。プラグインは `AGENTS.md`・`CLAUDE.md`・`docs/MASTER.md` に書かれたパスから Playbook を探す
-- **着手前の参照経路を書く**: `CLAUDE.md` に「着手前に `/knowledge-lookup` で ACE Playbook と観測台帳（`docs/08-knowledge/OBSERVATIONS.md`）の両方を引く。台帳の `promoted`（対策 Issue あり。Issue が open なら対応中で、反映は未確認）と `mitigated`（対策の反映を確認済み）は対策あり、`active` だけが未対策」の 1 行を書く。`AGENTS.md` があれば同じ行を書く（Claude Code は `CLAUDE.md`、Codex 等は `AGENTS.md` を読む）
+- **PLAYBOOK.md の配置先を記録する**: Step 2 で既定（`docs/08-knowledge/`）から変えた場合は、そのパスを全ツール共通の入口である `AGENTS.md` に書く。プラグインは `AGENTS.md`・`CLAUDE.md`・`docs/MASTER.md` に書かれたパスから Playbook を探す
+- **着手前の参照経路を書く**: `AGENTS.md` に「着手前に `/knowledge-lookup` で ACE Playbook と観測台帳（`docs/08-knowledge/OBSERVATIONS.md`）の両方を引く。台帳の `promoted`（対策 Issue あり。Issue が open なら対応中で、反映は未確認）と `mitigated`（対策の反映を確認済み）は対策あり、`active` だけが未対策」の 1 行を書く。Claude Code も Codex 等も `AGENTS.md` を読むため、`CLAUDE.md` は作らない
+- **既に `CLAUDE.md` がある場合**: そのままでは Claude Code が `AGENTS.md` を読まない。ユーザーに確認し、内容を `AGENTS.md` へ移したうえで、`CLAUDE.md` を削除するか `@AGENTS.md` の 1 行だけに置き換える（詳細は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）
 - **既存チェック**: このガイドの 1.2.0 以前の手順でコピーした `.claude/commands/ace-curate.md` が残っている場合は、ユーザーに確認したうえで削除し、プラグインの `/ace-curate` に一本化する
 
 #### 指示ファイルへの ACE 運用ルール追記（GitHub Copilot / Cursor / Codex / その他）
 
 利用する AI ツールの指示ファイルに [§4 AIツール向け ACE 運用ルール テンプレート](#ace-ops-template) を追記します。配置先:
 
-- GitHub Copilot → `.github/copilot-instructions.md`
-- Cursor → `.cursorrules`
-- Codex / その他の AI エージェント（Gemini 等）→ `AGENTS.md`
+- GitHub Copilot → `.github/copilot-instructions.md`（`AGENTS.md` を読まない機能があるため、例外として別に追記する）
+- Cursor / Codex / その他の AI エージェント（Gemini 等）→ `AGENTS.md`（複数を使う場合も追記は 1 回）
 
+- **Claude Code も使う場合**: Claude Code も `AGENTS.md` を読むため、追記したルールの先頭に「Claude Code では、この手順の代わりに `/ace-curate` を使う」と書く
 - **ファイルが存在しない場合**: 対象の指示ファイルを新規作成する
 - **既存ファイルの場合**: 追記前に既存内容を確認し、`## ACE` や `## ACE (Agentic Context Engineering) 運用ルール` といった ACE 関連セクションが既に存在する場合は**スキップ**する
+- **`.cursorrules` に ACE の節が残っている場合**: このガイドの 1.3.0 以前の手順で追記したもの。ユーザーに確認したうえで `AGENTS.md` へ移し、二重に置かない
 - 採番は **PRスコープ式**（`ACE-<PR番号>-<連番>`）。ルールの SSOT はテンプレート §4 と PLAYBOOK.md の §エントリID規則
 
 ### Step 5: 完了確認
@@ -141,11 +142,11 @@ claude plugin install ff-dev-toolkit@ff-dev-toolkit
 
 以下のファイルを配置しました:
 
-| ファイル                   | パス                                                       | 状態     |
-| -------------------------- | ---------------------------------------------------------- | -------- |
-| PLAYBOOK.md                | docs/08-knowledge/PLAYBOOK.md                              | 新規作成 |
-| ace-cycle.md               | docs/05-operations/deployment/ace-cycle.md                 | 新規作成 |
-| 指示ファイル（選択ツール） | .github/copilot-instructions.md / .cursorrules / AGENTS.md | 追記     |
+| ファイル                   | パス                                        | 状態     |
+| -------------------------- | ------------------------------------------- | -------- |
+| PLAYBOOK.md                | docs/08-knowledge/PLAYBOOK.md               | 新規作成 |
+| ace-cycle.md               | docs/05-operations/deployment/ace-cycle.md  | 新規作成 |
+| 指示ファイル（選択ツール） | .github/copilot-instructions.md / AGENTS.md | 追記     |
 
 ## 次のステップ
 
@@ -178,7 +179,7 @@ Claude Code 用の ACE コマンドは、このリポジトリから配布しま
 
 ## 4. AIツール向け ACE 運用ルール テンプレート（Copilot / Cursor / Codex 等共通）
 
-以下のテンプレートを、利用する AI ツールの指示ファイルに追記してください（GitHub Copilot → `.github/copilot-instructions.md`、Cursor → `.cursorrules`、Codex / その他の AI エージェント → `AGENTS.md`）。テンプレート本文はツール非依存です。
+以下のテンプレートを、利用する AI ツールの指示ファイルに追記してください（GitHub Copilot → `.github/copilot-instructions.md`、Cursor / Codex / その他の AI エージェント → `AGENTS.md`）。テンプレート本文はツール非依存です。
 `{{PLAYBOOK_PATH}}` は Step 2 で確認した PLAYBOOK.md のパスに置換してください。
 
 ````markdown
@@ -303,11 +304,11 @@ PLAYBOOK.md のエントリ一覧セクション末尾に新エントリを追�
 
 **対応**: Step 1 の選択肢に従い、中止またはバックアップ後に続行してください。既存の PLAYBOOK.md にエントリが蓄積されている場合は、中止を推奨します。
 
-### 指示ファイル（copilot-instructions.md / .cursorrules / AGENTS.md）が存在しない
+### 指示ファイル（copilot-instructions.md / AGENTS.md）が存在しない
 
 **原因**: 対象 AI ツールの指示ファイルが未作成
 
-**対応**: Step 4 で対象の指示ファイル（Copilot → `.github/copilot-instructions.md` / Cursor → `.cursorrules` / Codex 他 → `AGENTS.md`）が自動的に新規作成されます。特別な対応は不要です。
+**対応**: Step 4 で対象の指示ファイル（Copilot → `.github/copilot-instructions.md` / Cursor・Codex 他 → `AGENTS.md`）が自動的に新規作成されます。特別な対応は不要です。
 
 ### `.claude/commands/ace-curate.md` が残っている
 
@@ -324,6 +325,14 @@ PLAYBOOK.md のエントリ一覧セクション末尾に新エントリを追�
 ---
 
 ## Changelog
+
+### [1.4.0] - 2026-12-22
+
+#### 変更
+
+- Claude Code の設定で、Playbook の配置先と着手前の参照経路を書く先を `CLAUDE.md` から `AGENTS.md` へ変えた。`AGENTS.md` を全ツール共通の唯一の入口とし、`CLAUDE.md` を標準では作らない方針に合わせたもの（Issue #633）
+- 既に `CLAUDE.md` があるプロジェクトの扱いを加えた（Issue #633）
+- Cursor の ACE 運用ルールの追記先を `.cursorrules` から `AGENTS.md` に変えた（Issue #633）
 
 ### [1.3.0] - 2026-10-22
 

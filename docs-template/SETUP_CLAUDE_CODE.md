@@ -6,7 +6,7 @@
 
 1. [Claude Codeとは](#claude-codeとは)
 2. [初期セットアップ](#初期セットアップ)
-3. [CLAUDE.mdの設定](#claudemdの設定)
+3. [AGENTS.mdの設定](#agentsmdの設定)
 4. [プロジェクトコンテキストの提供](#プロジェクトコンテキストの提供)
 5. [効果的な使い方](#効果的な使い方)
 6. [トラブルシューティング](#トラブルシューティング)
@@ -54,16 +54,36 @@ Claude Code は、Anthropic社が提供するAI開発アシスタントで、以
    - ファイルアップロード機能の確認
    - プロジェクト作成機能の確認
 
-## CLAUDE.mdの設定
+## AGENTS.mdの設定
 
-### ステップ1: CLAUDE.md ファイルの作成（10分）
+`AGENTS.md` は、Claude Code・Codex・Cursor など全 AI ツール共通の唯一の入口です。Claude Code はこのファイルを直接読むため、`CLAUDE.md` は標準では作りません。
 
-プロジェクトルートに `CLAUDE.md` を作成します：
+### Claude Code が AGENTS.md を読む条件
 
-```bash
+[Claude Code 公式ドキュメント](https://code.claude.com/docs/en/memory#agents-md)に基づく条件は次のとおりです。
+
+- **バージョン**: v2.1.277 以降（`claude --version` で確認）。v2.1.281 より前は、Amazon Bedrock 経由やテレメトリ無効など一部のセッションで読めないため、v2.1.281 以降を推奨
+- **`CLAUDE.md` 系のファイルが無いこと**: 作業ディレクトリとその上位に、`CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれも無い場合に読む。1 つでもあると、既定の設定では `AGENTS.md` を読まない
+- **判定に影響しないもの**: ユーザー共通の `~/.claude/CLAUDE.md` と、プロジェクトの `.claude/rules/`。どちらも `AGENTS.md` と一緒に読み込まれる
+
+> **注意**: Claude Code の `/init` は `CLAUDE.md` を生成します。生成すると `AGENTS.md` が読まれなくなるため、標準構成では使いません。個人用の `CLAUDE.local.md` を置いた場合も同じです。併用したいときは、`/config` の Project instructions を `claude-md-and-agents-md` にすると両方が読み込まれます。
+
+**直接読めない環境の互換策**: 次のどれかに当たる場合は、`AGENTS.md` と同じ場所に下の 1 行だけを書いた `CLAUDE.md` を置きます。(1) v2.1.277 より前の Claude Code を使うメンバーがいる、(2) `/config` の Project instructions を `claude-md` にしている、(3) `AGENTS.md` を読む組み込みプラグインを `/plugin` で無効にしていて、`/config` に Project instructions が出ない。ルールの本文は `AGENTS.md` にだけ書き、`CLAUDE.md` へ複製しません。
+
+```markdown
+@AGENTS.md
+```
+
+**既に `CLAUDE.md` があるプロジェクト**: 内容を `AGENTS.md` へ移してから `CLAUDE.md` を削除します。直接読めない環境が残る間は、削除せずに上の 1 行へ置き換えます。
+
+### ステップ1: AGENTS.md ファイルの作成（10分）
+
+プロジェクトルートに `AGENTS.md` を作成します。既にある場合は次のコマンドで上書きせず、足りない項目だけを追記してください。[ff-dev-toolkit](https://github.com/feel-flow/ff-dev-toolkit) プラグインを使う場合は、`/init-agents-md` でも作成できます。
+
+`````bash
 # プロジェクトルートで実行
-cat > CLAUDE.md << 'EOF'
-# Claude Code 向けガイド
+cat > AGENTS.md << 'EOF'
+# AIエージェント向けガイド
 
 ## 🚨 必須: 作業開始前にMASTER.mdを必ず参照
 
@@ -86,7 +106,7 @@ cat > CLAUDE.md << 'EOF'
 ### 1. プロジェクト開始時
 ```
 
-1. CLAUDE.md を確認（このファイル）
+1. AGENTS.md を確認（このファイル）
 2. docs-template/MASTER.md を読み込む
 3. プロジェクトの技術スタックと要件を理解
 4. 実装優先順位を確認（Phase 1: MVP → Phase 2: 拡張 → Phase 3: 最適化）
@@ -118,7 +138,7 @@ cat > CLAUDE.md << 'EOF'
 
 ## 🚨 情報不足時の確認ルール（必読）
 
-Claude Codeは、ドキュメント生成やコード生成時に**情報が不足している場合、推論で埋めずに必ず確認を求めること**。
+AIエージェントは、ドキュメント生成やコード生成時に**情報が不足している場合、推論で埋めずに必ず確認を求めること**。
 
 ### 必須確認が必要な情報
 - プロジェクト名、ターゲットユーザー、主要機能
@@ -356,7 +376,7 @@ PR 作成後・マージ前に以下を確認すること:
 
 ## スコープ外問題の取り扱い
 
-作業中にスコープ外の問題を発見した場合、起票する前に **YAGNI → 同 PR でインライン修正 → 既存の open `bundle` へ追記 → `bundle` 単位で新規起票** の順で判定する（詳細: [ワークフロー運用原則 原則2](./05-operations/deployment/workflow-principles.md)）。
+作業中にスコープ外の問題を発見した場合、起票する前に **YAGNI → 同 PR でインライン修正 → 既存の open `bundle` へ追記 → `bundle` 単位で新規起票** の順で判定する（詳細: `docs-template/05-operations/deployment/workflow-principles.md` の原則2）。
 
 1. **YAGNI** — 現在の根拠（再現例・利用者影響・運用上の痛み・レビュー根拠）も受け入れ条件も示せなければ、修正も起票もせず理由だけ報告する
 2. **同 PR でインライン修正** — 仕様判断・別モジュール波及・独立した検証・変更 10 行超のどれにも明確に該当しなければ、現 PR の fix commit に束ねる
@@ -399,36 +419,39 @@ gh issue comment <bundle番号> --body "- [ ] 発見の要約（発見元: PR #N
 
 ---
 
-**重要**: このガイドは、Claude Codeが一貫性のある高品質なコードを生成するためのものです。必ずMASTER.mdと併せて参照してください。
+**重要**: このガイドは、AIエージェントが一貫性のある高品質なコードを生成するためのものです。必ずMASTER.mdと併せて参照してください。
 EOF
-
-````
+`````
 
 ### ステップ2: プロジェクト固有のカスタマイズ（15分）
 
-あなたのプロジェクトに合わせて `CLAUDE.md` をカスタマイズします。
+あなたのプロジェクトに合わせて `AGENTS.md` をカスタマイズします。
 
-> **他のAIツール設定ファイルにも同様の記載を推奨**:
-> CLAUDE.md に記載した作業スタイル、Git Workflow、セルフレビューチェックリストなどは、
-> `AGENTS.md`（Gemini等）や `.github/copilot-instructions.md`（GitHub Copilot）にも
-> 同様に記載することで、どのAIツールでも統一された開発体験が得られます。
+> **共通ルールは `AGENTS.md` だけに書く**:
+> 作業スタイル、Git Workflow、セルフレビューチェックリストなどの共通ルールは、ツール別のファイルへ複製しません。
+> `.github/copilot-instructions.md`（GitHub Copilot）や `.cursorrules`（Cursor）には、`AGENTS.md` への案内とそのツールだけの設定を書きます。
+> 例外として、GitHub Copilot には `AGENTS.md` を読まない機能があるため、コーディングルールの要点も書きます。
+> Claude Code だけに伝えたい指示は `.claude/rules/` に置きます。
 > 詳細は [AIツール設定ファイルのベストプラクティス](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs/AI_CONFIG_BEST_PRACTICES.md) を参照してください。
 
 **例1: Reactプロジェクトの場合**
+
 ```markdown
 ## プロジェクト固有のルール
 
 ### React コンポーネント
+
 - 関数コンポーネントを使用
 - Hooksを活用
 - PropTypesではなくTypeScriptの型を使用
 - styled-componentsでスタイリング
 
 ### 状態管理
+
 - Zustandを使用
 - グローバル状態は最小限に
 - ローカル状態を優先
-````
+```
 
 **例2: Node.js APIプロジェクトの場合**
 
@@ -558,9 +581,13 @@ MASTER.mdの以下の観点でチェックしてください：
 
 ### 問題1: Claude Codeがプロジェクトルールを無視する
 
-**原因**: MASTER.mdの内容を忘れている、または認識していない
+**原因**: `AGENTS.md` が読み込まれていない、またはMASTER.mdの内容を忘れている
 
 **解決策**:
+
+まず `/memory` を実行し、一覧に `AGENTS.md` があるか確認します（v2.1.280 以降で表示されます）。無い場合は、[読み込みの条件](#claude-code-が-agentsmd-を読む条件)を確かめてください。`CLAUDE.md` や `CLAUDE.local.md` が残っている場合のほか、`/config` の Project instructions が `claude-md` か `managed-only` になっている場合も読まれません。
+
+読み込まれている場合は、MASTER.mdの再確認を依頼します。
 
 ```
 プロンプト例：
@@ -733,12 +760,14 @@ MASTER.mdの以下の観点でチェックしてください：
 
 ### 共有設定
 
-チームで Claude Code を使う場合、CLAUDE.md をリポジトリに含めることで設定を共有できます：
+チームで Claude Code を使う場合、AGENTS.md をリポジトリに含めることで設定を共有できます。他の AI ツールを使うメンバーとも同じルールを共有できます：
 
 ```bash
 # リポジトリに追加
-git add CLAUDE.md
-git commit -m "Add Claude Code configuration"
+git add AGENTS.md
+# 互換用の CLAUDE.md を作った場合や、既存の CLAUDE.md を削除・変更した場合は、次の行も実行する
+# git add CLAUDE.md
+git commit -m "Add shared AI agent guide"
 git push origin main
 ```
 
@@ -747,7 +776,7 @@ git push origin main
 新しいチームメンバーには以下を共有：
 
 1. **この SETUP_CLAUDE_CODE.md**
-2. **CLAUDE.md**（プロジェクト固有のルール）
+2. **AGENTS.md**（全 AI ツール共通の入口とプロジェクト固有のルール）
 3. **docs-template/MASTER.md**（プロジェクト全体のルール）
 
 ## まとめ
@@ -757,7 +786,7 @@ Claude Code のセットアップは以下の3ステップ：
 1. **アカウント取得**（5分）
    - Claude Pro 推奨（月額 $20）
 
-2. **CLAUDE.md 作成**（25分）
+2. **AGENTS.md 作成**（25分）
    - テンプレートをカスタマイズ
    - プロジェクト固有のルールを追加
 

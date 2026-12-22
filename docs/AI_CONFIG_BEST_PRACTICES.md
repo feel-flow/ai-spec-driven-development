@@ -1,10 +1,10 @@
 ---
 id: ai-config-best-practices
 title: AIツール設定ファイルのベストプラクティス
-version: 1.0.0
+version: 1.1.0
 status: active
 created: 2026-02-08
-updated: 2026-05-06
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags: [ai, configuration, best-practices, claude-code, copilot, cursor]
@@ -22,24 +22,31 @@ visibility: public
 > **関連文書**:
 >
 > - [実践ガイド](PRACTICAL_GUIDE.md) - AI Spec Driven Developmentの全体ガイド
-> - [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - CLAUDE.md テンプレート付き
+> - [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) - AGENTS.md テンプレート付き
 > - [Cursor セットアップ](../docs-template/SETUP_CURSOR.md) - .cursorrules テンプレート付き
 > - [GitHub Copilot セットアップ](../docs-template/SETUP_GITHUB_COPILOT.md) - copilot-instructions.md テンプレート付き
 
 ## はじめに
 
-AIツール設定ファイル（CLAUDE.md, AGENTS.md, copilot-instructions.md, .cursorrules）は、AIに「コーディングルール」を伝えるだけの存在ではありません。
+AIツール設定ファイル（AGENTS.md, copilot-instructions.md, .cursorrules など）は、AIに「コーディングルール」を伝えるだけの存在ではありません。
 
 **AIの作業プロセス全体** — 報告の仕方、Git運用、レビュー対応、問題発見時の行動 — を設定ファイルに記載することで、AIが "チームメンバー" として一貫した行動を取れるようになります。
 
 ### 各ファイルの役割と対応ツール
 
-| ファイル                          | 対応ツール                             | 読み込みタイミング             | 配置場所           |
-| --------------------------------- | -------------------------------------- | ------------------------------ | ------------------ |
-| `CLAUDE.md`                       | Claude Code                            | セッション開始時に自動読み込み | プロジェクトルート |
-| `AGENTS.md`                       | Gemini Code Assist, 汎用AIエージェント | セッション開始時に自動読み込み | プロジェクトルート |
-| `.github/copilot-instructions.md` | GitHub Copilot                         | コード補完・チャット時に参照   | `.github/`         |
-| `.cursorrules`                    | Cursor                                 | エディタ起動時に自動読み込み   | プロジェクトルート |
+| ファイル                          | 対応ツール                                                                               | 読み込みタイミング             | 配置場所           |
+| --------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| `AGENTS.md`                       | 全ツール共通の入口（Claude Code, Codex, Cursor, Gemini Code Assist, 汎用AIエージェント） | セッション開始時に自動読み込み | プロジェクトルート |
+| `.github/copilot-instructions.md` | GitHub Copilot                                                                           | コード補完・チャット時に参照   | `.github/`         |
+| `.cursorrules`                    | Cursor                                                                                   | エディタ起動時に自動読み込み   | プロジェクトルート |
+
+### 標準構成: `AGENTS.md` を唯一の入口にする
+
+全ツール共通のルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しません。同じルールを複数のファイルに置くと、更新漏れで内容が食い違うためです。ツール別のファイルには、そのツールだけの設定を書きます。例外は、`AGENTS.md` を読まない機能がある GitHub Copilot だけです（[copilot-instructions.md](#copilot-instructionsmd) を参照）。
+
+`CLAUDE.md` は標準では作りません。Claude Code は v2.1.277 以降、`CLAUDE.md` 系のファイルが無ければ `AGENTS.md` を直接読みます。逆に、作業ディレクトリかその上位に `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれかがあると、既定の設定では `AGENTS.md` が読まれません（[Claude Code 公式ドキュメント](https://code.claude.com/docs/en/memory#agents-md)）。
+
+`AGENTS.md` を直接読めない環境が残る場合だけ、互換策として `@AGENTS.md` の 1 行だけを書いた `CLAUDE.md` を置きます。読み込みの条件、互換策、既存の `CLAUDE.md` からの移行は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照してください。
 
 ### このガイドで紹介するベストプラクティス
 
@@ -97,10 +104,10 @@ AIはデフォルトでは「コードを書いて終わり」の振る舞いに
 
 ### 各ツールでの適用
 
-- **CLAUDE.md**: Claude Codeはマルチターン対話が得意。Taskツールの活用指示も記載するとよい
-- **AGENTS.md**: 全エージェント共通のため、ツール固有の指示は省略し汎用的に記載
+- **AGENTS.md**: 全ツール共通の作業スタイルをここに書く。ツール固有の指示は省略し汎用的に記載
+- **Claude Code 固有の指示**: Taskツールの活用など、Claude Code だけに伝えたい指示は `.claude/rules/` に置く（`AGENTS.md` と一緒に読み込まれる）
 - **copilot-instructions.md**: コード補完が主用途のため、このセクションは省略してもよい
-- **.cursorrules**: 補完用途に加えComposer/AgentでGit操作も発生するため、最低限の作業スタイルとGit Workflowを含める
+- **.cursorrules**: 作業スタイルやGit Workflowは複製せず、`AGENTS.md` への案内とCursor固有の指示だけを書く
 
 ---
 
@@ -389,53 +396,54 @@ Windows を主対象とする場合は、sandbox を前提にせず approval と
 
 ## 9. モノレポでの設定ファイル配置
 
-書籍 付録「AIエージェント設定ファイル一覧」では、モノレポ（複数パッケージを 1 リポジトリで管理する構成）における AI 設定ファイルの配置原則として「**最も近いファイルが優先される**」というルールが整理されています。これは Claude Code / Cursor / GitHub Copilot いずれも共通の挙動です。
+書籍 付録「AIエージェント設定ファイル一覧」では、モノレポ（複数パッケージを 1 リポジトリで管理する構成）における AI 設定ファイルの配置原則として「**最も近いファイルが優先される**」というルールが整理されています。標準構成では、ルートと、固有のルールがあるパッケージに `AGENTS.md` を置きます。
 
 ### 配置原則
 
 - **ルート**: 全パッケージ共通の設定（プロジェクト全体のコーディング規約、Git Workflow、必須参照ドキュメント）
 - **パッケージごと**: パッケージ固有の設定（依存ライブラリ、命名規則の例外、テスト戦略の差異）
-- **解決順序**: AI ツールは編集対象ファイルから上方向にディレクトリを辿り、**最初に見つかった設定ファイルを優先**する（より近い＝より具体的な指示が勝つ）
+- **解決順序**: 編集対象に**近い `AGENTS.md`** ほど具体的な指示として扱う。ただし、近いファイルが上位のファイルを置き換えるとは限らない。Claude Code は作業ディレクトリとその上位の `AGENTS.md` をすべて読み、サブディレクトリの `AGENTS.md` は、その中のファイルを Read ツールで開いたときに追加で読む。上位と矛盾する指示は書かない
 
 ### ディレクトリ構造例
 
 ```text
 my-monorepo/
-├── AGENTS.md                       # 共通: 全 AI エージェント向け
-├── CLAUDE.md                       # 共通: Claude Code 向け
+├── AGENTS.md                       # 共通: 全 AI ツールの入口
 ├── .github/
 │   └── copilot-instructions.md     # 共通: GitHub Copilot 向け
 ├── docs-template/
 │   └── MASTER.md                   # 共通: プロジェクト全体の参照
 ├── packages/
 │   ├── api/                        # バックエンド（Node.js + Hono）
-│   │   ├── CLAUDE.md               # API 固有: 認証パターン、DB 接続規約
+│   │   ├── AGENTS.md               # API 固有: 認証パターン、DB 接続規約
 │   │   └── src/
 │   ├── web/                        # フロントエンド（Next.js）
-│   │   ├── CLAUDE.md               # Web 固有: コンポーネント設計、SSR/CSR 切り分け
+│   │   ├── AGENTS.md               # Web 固有: コンポーネント設計、SSR/CSR 切り分け
 │   │   └── src/
 │   └── shared/                     # 共有ユーティリティ（TS）
-│       ├── CLAUDE.md               # shared 固有: 型エクスポート規約
+│       ├── AGENTS.md               # shared 固有: 型エクスポート規約
 │       └── src/
 └── apps/
     ├── admin/                      # 管理画面（Vite）
-    │   └── CLAUDE.md
+    │   └── AGENTS.md
     └── mobile/                     # モバイル（React Native）
-        └── CLAUDE.md
+        └── AGENTS.md
 ```
 
 ### 各レベルでの記載内容（推奨）
 
-| レベル                   | 記載すべき内容                                                 | 記載しない方がよい内容                        |
-| ------------------------ | -------------------------------------------------------------- | --------------------------------------------- |
-| **ルート CLAUDE.md**     | 共通コーディング規約、Git Workflow、必須参照、命名規則の基本   | パッケージ固有の依存ライブラリ、特定 API 仕様 |
-| **パッケージ CLAUDE.md** | そのパッケージで使うフレームワーク、ライブラリ、テストパターン | プロジェクト全体に適用すべきルール（重複）    |
-| **AGENTS.md**            | ツール非依存の共通指示（ルートのみ）                           | ツール固有の機能（Task ツール等）             |
+| レベル                                    | 記載すべき内容                                                 | 記載しない方がよい内容                        |
+| ----------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| **ルート AGENTS.md**                      | 共通コーディング規約、Git Workflow、必須参照、命名規則の基本   | パッケージ固有の依存ライブラリ、特定 API 仕様 |
+| **パッケージ AGENTS.md**                  | そのパッケージで使うフレームワーク、ライブラリ、テストパターン | プロジェクト全体に適用すべきルール（重複）    |
+| **ツール別の設定（`.claude/rules/` 等）** | そのツールだけの機能の使い方（Task ツール等）                  | 全ツール共通のルール（重複）                  |
 
 ### 運用ルール
 
 - **ルートで定義したルールはパッケージで重複させない** — 重複は更新漏れの温床になり、AI が古い指示を参照するリスクが高まる（Single Source of Truth 原則）
-- **パッケージ固有のルールはそのパッケージの `CLAUDE.md` だけに書く** — ルートに混ぜると他パッケージにも誤って適用される
+- **パッケージ固有のルールはそのパッケージの `AGENTS.md` だけに書く** — ルートに混ぜると他パッケージにも誤って適用される
+- **`CLAUDE.md` を混在させない** — Claude Code の既定の設定では、作業ディレクトリかその上位に `CLAUDE.md` が 1 つあるだけで `AGENTS.md` が読まれなくなる。サブディレクトリにある場合は、そのディレクトリの `AGENTS.md` が読まれない
+- **互換策は階層ごとに置く** — ルートに互換用の `CLAUDE.md` を置くと、既定の設定ではパッケージの `AGENTS.md` も直接は読まれなくなる。互換策が必要な間は、`AGENTS.md` を置いた各パッケージにも `@AGENTS.md` の 1 行だけを書いた `CLAUDE.md` を置く
 - **更新時は影響範囲をチェック** — ルートの変更は全パッケージに波及する。`/assess-impact` 相当のレビューを行う
 
 > **参考**: 本リポジトリ自体は単一パッケージ構成のため上記例は採用していませんが、`ai-spec-driven-development` の docs-template を実プロジェクトに適用する際の参考として整理しています。
@@ -446,16 +454,16 @@ my-monorepo/
 
 各設定ファイルに含めるべき項目の推奨チェックリストです。プロジェクトの規模や運用に合わせて取捨選択してください。
 
-### CLAUDE.md
+### AGENTS.md
 
-CLAUDE.mdはClaude Codeが自動的に読み込む設定ファイルです。マルチターン対話やTaskツールなど、Claude Code固有の機能を活かした記載が可能です。
+AGENTS.mdは全AIツール共通の唯一の入口です。共通ルールはすべてここに集め、ツール固有の機能には依存しない汎用的な記載にします。
 
 - [x] MASTER.md必須参照ルール
 - [x] 情報確認プロトコル
 - [x] **作業スタイル**（進捗報告）
-- [ ] Taskツール活用（Claude Code固有、推奨）
 - [x] Key Constraints テーブル
 - [x] 命名規則テーブル
+- [x] 作業フロー（コード生成時、レビュー時）
 - [x] **Git Workflow**（ブランチ、コミット、PR）
 - [x] **セルフレビューチェックリスト**
 - [x] **スコープ外問題の取り扱い**
@@ -463,25 +471,18 @@ CLAUDE.mdはClaude Codeが自動的に読み込む設定ファイルです。マ
 - [x] **Automated Hooks 情報**
 - [x] **削除防止ハーネス情報**
 - [x] **Common Issues テーブル**
+- [x] ツール別の設定ファイルの場所
 - [x] 参照ドキュメント一覧
 
-### AGENTS.md
+### Claude Code固有の設定（`.claude/`）
 
-AGENTS.mdは全AIエージェント共通のガイドです。ツール固有の機能には依存せず、汎用的な記載にします。
+Claude CodeはAGENTS.mdを直接読むため、共通ルールの追加は不要です。Claude Codeだけに伝えたい指示がある場合に限り、`.claude/rules/` に置きます。`CLAUDE.md` は、AGENTS.mdを直接読めない環境の互換策としてだけ使います（[標準構成](#標準構成-agentsmd-を唯一の入口にする)）。
 
-- [x] MASTER.md必須参照ルール
-- [x] 情報確認プロトコル
-- [x] **作業スタイル**（進捗報告）
-- [x] Key Constraints テーブル
-- [x] 命名規則テーブル
-- [x] **スコープ外問題の取り扱い**
-- [x] 作業フロー（コード生成時、レビュー時）
-- [x] 各AIエージェント別の設定
-- [x] 参照ドキュメント一覧
+- [ ] Taskツール活用（任意、推奨）
 
 ### copilot-instructions.md
 
-GitHub Copilotはコード補完とPRレビューが主用途です。作業スタイルやGit Workflowは省略し、コーディングルールに集中します。
+GitHub Copilotはコード補完とPRレビューが主用途です。GitHub.com の Chat や VS Code のコードレビューなど、AGENTS.mdを読まない機能がある（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）ため、例外としてコーディングルールの要点をここにも書きます。正本はAGENTS.mdです。作業スタイルやGit Workflowは省略します。
 
 - [x] MASTER.md / AGENTS.md 必須参照ルール
 - [x] Key Constraints テーブル
@@ -492,26 +493,30 @@ GitHub Copilotはコード補完とPRレビューが主用途です。作業ス�
 
 ### .cursorrules
 
-Cursorはエディタ内でのコード補完とチャットが主用途ですが、Composer/Agent実行時はGit操作まで自律的に行うため、Git Workflowとセルフレビュー要件も必ず含めます。
+CursorのAgentもAGENTS.mdを読みます。Git Workflowやセルフレビュー要件などの共通ルールは複製せず、案内とCursor固有の指示だけを書きます。
 
-- [x] MASTER.md必須参照ルール
-- [x] 情報確認プロトコル
-- [x] Key Constraints テーブル
-- [x] 命名規則テーブル
-- [x] **Git Workflow**（Issue/Branch/PR）
-- [x] **セルフレビューチェックリスト**
-- [x] **スコープ外問題の取り扱い**
-- [x] コード生成ルール
-- [x] 参照ドキュメント一覧
+- [x] AGENTS.md への案内
+- [ ] Cursor固有の指示（任意）
 
 ---
 
 ## 参考資料
 
-- [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) — CLAUDE.md テンプレート
+- [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md) — AGENTS.md テンプレート
 - [Commands vs Skills ガイド](CLAUDE_CODE_COMMANDS_SKILLS.md) — コンテキスト管理の最適化戦略
 - [Cursor セットアップ](../docs-template/SETUP_CURSOR.md) — .cursorrules テンプレート
 - [GitHub Copilot セットアップ](../docs-template/SETUP_GITHUB_COPILOT.md) — copilot-instructions.md テンプレート
 - [Git Workflow 詳細](../docs-template/05-operations/deployment/git-workflow.md) — 7ステップワークフロー
 - [セルフレビュー 詳細](../docs-template/05-operations/deployment/self-review.md) — 5観点チェックリスト
 - [自動コードレビュー](../docs-template/05-operations/deployment/automated-code-review.md) — Claude Code + Husky
+
+---
+
+## Changelog
+
+### [1.1.0] - 2026-12-22
+
+#### 変更
+
+- `AGENTS.md` を全ツール共通の唯一の入口とし、`CLAUDE.md` を標準では作らない構成に改めた。設定ファイルの表、各ツールでの適用、モノレポの配置、チェックリストを合わせ、`CLAUDE.md` は直接読めない環境の互換策として残した（Issue #633）
+- `copilot-instructions.md` にコーディングルールの要点を書く理由（`AGENTS.md` を読まない Copilot の機能がある）を明記した（Issue #633）
