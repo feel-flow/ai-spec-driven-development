@@ -5,13 +5,15 @@
 #
 # 本体は何もしない。`multi-agent.sh --task review --cli codex-cli` へ委譲する。
 #
+# 「ff-dev-toolkit 開発元 Issue 番号」は開発元の検討記録を指し、導入先や公開配布先（feel-flow/ff-dev-toolkit）の Issue 番号ではない。
+#
 # ## なぜシムなのか
 #
 # 以前このファイルは各プロジェクトが自前で持つ 80〜390 行のラッパーで、
 # `review-common.sh` / `review-prompts.sh` と合わせて 3 本 1 組だった。同じ仕事を
 # オーケストレータと二重に持っていたため、消費プロジェクトごとにコピーが分岐し、
 # 依存欠落で起動できないコピーや、下記の stdin の罠を踏むコピーが生まれた
-# （Issue #406）。実装をオーケストレータ 1 本へ寄せ、この入口は名前と
+# （ff-dev-toolkit 開発元 Issue 番号 406）。実装をオーケストレータ 1 本へ寄せ、この入口は名前と
 # コマンドラインの互換だけを担う。
 #
 # ## 直接 `codex exec` を叩かない理由（重要）
@@ -37,11 +39,13 @@
 #
 # シムは薄いので、旧ラッパーが持っていた機能の大半を持たない。渡されたものを
 # 黙って無視すると、利用者は指定したつもりのまま既定設定でレビューが走り、
-# 成果物からもログからも判別できない（ACE-70-2 が記録した実害と同じ形）。
+# 成果物からもログからも判別できない（ff-dev-toolkit 開発元の ACE Playbook が記録した
+# 実害と同じ形。このシムを配置した導入先の Playbook の知見ではない。
+# 経緯: https://github.com/feel-flow/ff-dev-toolkit/blob/a7bcf112ae375c8b3b724a2a507097e93c0facc2/plugins/ff-dev-toolkit/tests/no-hardcoded-model/README.md ）。
 # 未対応のオプションは非 0 で拒否し、正規の経路を案内する。旧ラッパーの環境変数は、
 # 写せるものは写して 1 行通知し、写せないものだけ拒否する（下記）。
 #
-# 未知フラグの扱いは **allowlist 方式**（汎用パススルーにしない。Issue #970 の判断）。
+# 未知フラグの扱いは **allowlist 方式**（汎用パススルーにしない。ff-dev-toolkit 開発元 Issue 番号 970 の判断）。
 # 素通しにすると、シムが写像を持つ名前（--reviewers 等）と委譲先の生名が二重経路に
 # なって「どちらが解釈したか」が判別できなくなり、委譲先に無いフラグはオーケストレータ
 # 側の Unknown option（rc=1）で落ちる — 出るのは multi-agent.sh 自身の generic な
@@ -90,12 +94,15 @@
 #                          --exclude-cli / exclude_clis で除外している回は文言が
 #                          `was excluded by …` に変わる）
 #                     ・codex が不在で、pair 主 reviewer が**未設定**（非従量の AI CLI が
-#                       1 本でもある）
+#                       1 本でもあり、指定観点のプランが成立する）
 #                       → rc=0。委譲先が `No reviewers configured — falling back to the
 #                          distributed plan.` で分散プランへ縮退し、残りの CLI が観点を
 #                          引き受けたプランが出る（pair のプランではない）。従量課金の
 #                          copilot だけの環境は分散プランで既定除外されるため、
 #                          `ERROR: Execution plan is empty` で rc=1（プランなし）
+#                          headless Grok だけで command-requiring 観点（error-handler-hunt /
+#                          security-analysis）を含む場合も代替不在の rc=1。
+#                          --exclude-reviewers error-handler-hunt,security-analysis で残りを確認できる
 #                     ・AI CLI が 1 本も PATH に無い
 #                       → rc=1。委譲先の CLI 検出が `ERROR: No AI CLIs are installed`
 #                          で止まり `🏁 Dry run complete.` には到達しない
@@ -115,7 +122,10 @@
 #     MULTI_AGENT_MODEL_CODEX_CLI=<model>     モデルを明示する
 #     MULTI_AGENT_CODEX_PROFILE=<profile>     ~/.codex/<name>.config.toml を層に重ねる
 #     MULTI_AGENT_CODEX_REASONING_EFFORT=<effort>  effort だけを明示する
-#   （両者は同時指定できない。詳細は skills/multi-review/SKILL.md の「モデル選択」）
+#   MULTI_AGENT_MODEL_CODEX_CLI と MULTI_AGENT_CODEX_PROFILE は同時指定できない。
+#   MULTI_AGENT_CODEX_REASONING_EFFORT は profile と併用でき、両方が明示された場合は
+#   reasoning effort の指定が profile の値を上書きする。
+#   詳細は skills/multi-review/references/model-selection.md。
 #
 #   旧ラッパーの env は写す（黙殺しない。1 行通知する）:
 #     CODEX_MODEL             → MULTI_AGENT_MODEL_CODEX_CLI
@@ -137,9 +147,10 @@
 #
 #   終了コード: 0 = 解決 / 1 = どこにも無い（stdout 空）/ 2 = 解決を拒否（stdout 空）。
 #   2 は「FF_DEV_TOOLKIT_ROOT が不正」だけではない — 配置済みシムと解決先テンプレートの
-#   版不整合、plugin version と agent-config.yaml の不一致、sidecar が指す先の version が
+#   内容不一致・比較不能、plugin version と agent-config.yaml の不一致、sidecar が指す先の version が
 #   読めない場合も 2 で、env を設定していない cache 経路でも起きる（理由は stderr に出る）。
-#   どれも別候補へ落ちない（既存の fail closed と同じ）。
+#   選択後の照合拒否では別候補へ落ちない（既存の fail closed と同じ）。
+#   照合には ${TMPDIR:-/tmp} 配下へ書ける一時領域が必要で、作成不能も rc=2 になる。
 #   stdout は契約、stderr（ℹ️ の診断行を含む）は契約ではない — 消費側は stdout だけを読む。
 #   レビュー系オプションとの併用は拒否する（黙って片方を捨てない）。SKIP_CODEX_REVIEW は
 #   レビューの逃がし弁であって解決の逃がし弁ではないので、このモードには効かない。
@@ -151,10 +162,15 @@ SCRIPT_NAME="$(basename "$0")"
 
 # ── オーケストレータの解決 ──────────────────────────────────────────────────────
 #
-# 探索順は FF_DEV_TOOLKIT_ROOT（環境変数）→ Codex plugin cache → Claude plugin
-# cache → 同じディレクトリのサイドカー。両 cache を横断して semantic version の
-# 最大を選び、同じ版が両方にある場合だけ Codex cache を優先する。どれも解決
-# できなければ推測で走らずに落とす。
+# 探索順は FF_DEV_TOOLKIT_ROOT（環境変数）→ CLAUDE_PLUGIN_ROOT（ff-dev-toolkit 自身のとき）
+# → Codex plugin cache / Claude plugin cache / Claude synced（クラウド同期配置）/
+# grok の導入実体 → 同じディレクトリのサイドカー。導入先を横断して
+# 配置済みシムと内容が一致する候補の semantic version 最大を選ぶ。一致候補が無ければ
+# 全候補の最大版を選び、照合で拒否する。同じ版・同じ一致状態なら Codex → Claude cache →
+# Claude synced → grok の順で優先する（grok は ff-dev-toolkit 開発元 Issue 番号 2119 で追加。
+# grok は ~/.grok/installed-plugins/ff-dev-toolkit-<識別子>/ へ版名の無いディレクトリで導入するので、
+# 版は manifest で読む。置き場は grok 自身の規約どおり GROK_HOME（既定 ~/.grok）配下）。
+# どれも解決できなければ推測で走らずに落とす。
 #
 # **このファイルへパスを焼き込まない**理由が 3 つある:
 #   1. 焼き込むと配置後のファイルがマシン固有になる。配置先の scripts/ は通常
@@ -169,7 +185,7 @@ SCRIPT_NAME="$(basename "$0")"
 # cache の配置規約は
 # ~/.{codex,claude}/plugins/cache/<marketplace>/ff-dev-toolkit/<version>/scripts/
 # の形で、複数版が同居する（実測で 0.9.0 / 0.14.0 / 0.19.0）。候補は glob で
-# 列挙するが、文字列順ではなく manifest の semantic version 最大を選ぶ。
+# 列挙するが、文字列順ではなく内容一致を先に、次に manifest の semantic version を比べる。
 # pre-release を含む版は安定版の探索対象にせず、診断を出してスキップする。
 #
 # ## 期待するパスの形（env とサイドカーで違わない）
@@ -183,14 +199,14 @@ SCRIPT_NAME="$(basename "$0")"
 FF_ROOT_SIDECAR_NAME=".ff-dev-toolkit-root"
 # サイドカーの位置は 1 箇所で組む。$0 は実行中に変わらないので再計算する理由が無く、
 # 式を関数ごとに複製すると、配置規約を変えたとき片方だけ追従する形が生まれる
-# （Issue #769 項目 2）。
+# （ff-dev-toolkit 開発元 Issue 番号 769 項目 2）。
 FF_ROOT_SIDECAR_PATH="$(dirname "$0")/${FF_ROOT_SIDECAR_NAME}"
 
 # サイドカーの 1 行目を**生の値**で返す（既定値・表示用の置換は呼び出し側の責務）。
 # read は末尾に改行が無いファイルで「値を代入したうえで EOF により非 0」を返す。
 # その非 0 で `|| value=""` と空へ倒すと、手書きの使えるサイドカーを「使えない」と
-# 誤判定する（Issue #807 で 2 箇所直した当のバグ）。読み取りを 1 本に寄せるのは、
-# 同型の分岐が将来また片方だけ直る余地を消すため（Issue #769 項目 2）。
+# 誤判定する（ff-dev-toolkit 開発元 Issue 番号 807 で 2 箇所直した当のバグ）。読み取りを 1 本に寄せるのは、
+# 同型の分岐が将来また片方だけ直る余地を消すため（ff-dev-toolkit 開発元 Issue 番号 769 項目 2）。
 # 空ファイル・読めないファイルでは空を出力する（存在・権限の検査は呼び出し側で行う）。
 read_sidecar_first_line() {
   local value=""
@@ -200,7 +216,7 @@ read_sidecar_first_line() {
 
 # 期待するパスの形を 1 か所で持つ。診断が「指す先に multi-agent.sh がありません」で
 # 止まると、利用者は scripts/ を足すのか外すのかが判らず、設定ミスの解消に何往復も
-# かかる（Issue #603 の実測）。形を明示すれば 1 回で終わる。
+# かかる（ff-dev-toolkit 開発元 Issue 番号 603 の実測）。形を明示すれば 1 回で終わる。
 print_toolkit_path_shapes() {
   local indent="$1"
   echo "${indent}期待するパスの形（どちらの入口も両方の形を受け付けます）:" >&2
@@ -215,6 +231,53 @@ toolkit_manifest_version() {
   version="$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$manifest")"
   [ "$(printf '%s\n' "$version" | grep -c . || true)" -eq 1 ] || return 1
   printf '%s\n' "$version"
+}
+
+# plugin.json のルートオブジェクト直下（ネスト深さ 1）の "name" だけを純 bash で読む。
+# symlink・非通常ファイル・読めないファイルは失敗とし、別プラグイン除外の根拠にしない。
+toolkit_manifest_name() {
+  local manifest="${1}/.claude-plugin/plugin.json" line="" rest="" seg="" tmp="" acc=""
+  local depth=0 instr=0 expect=0 last="" bs=0
+  [ -f "$manifest" ] && [ ! -L "$manifest" ] && [ -r "$manifest" ] || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    rest="$line"
+    while [ -n "$rest" ]; do
+      if [ "$instr" -eq 1 ]; then
+        case "$rest" in
+          *'"'*) seg="${rest%%'"'*}"; rest="${rest#*'"'}" ;;
+          *) acc="${acc}${rest}"; rest=""; continue ;;
+        esac
+        tmp="$seg"; bs=0
+        while [ "${tmp%\\}" != "$tmp" ]; do bs=$((bs + 1)); tmp="${tmp%\\}"; done
+        acc="${acc}${seg}"
+        if [ $((bs % 2)) -eq 1 ]; then acc="${acc}\""; continue; fi
+        instr=0
+        if [ "$expect" -eq 1 ]; then printf '%s\n' "$acc"; return 0; fi
+        last="$acc"; acc=""
+        continue
+      fi
+      case "$rest" in
+        *'"'*) seg="${rest%%'"'*}"; rest="${rest#*'"'}"; instr=1; acc="" ;;
+        *) seg="$rest"; rest="" ;;
+      esac
+      tmp="$seg"
+      while [ "${tmp#*'{'}" != "$tmp" ]; do depth=$((depth + 1)); tmp="${tmp#*'{'}"; done
+      tmp="$seg"
+      while [ "${tmp#*'['}" != "$tmp" ]; do depth=$((depth + 1)); tmp="${tmp#*'['}"; done
+      tmp="$seg"
+      while [ "${tmp#*'}'}" != "$tmp" ]; do depth=$((depth - 1)); tmp="${tmp#*'}'}"; done
+      tmp="$seg"
+      while [ "${tmp#*']'}" != "$tmp" ]; do depth=$((depth - 1)); tmp="${tmp#*']'}"; done
+      case "$seg" in
+        *:*) if [ "$depth" -eq 1 ] && [ "$last" = "name" ]; then expect=1; fi ;;
+      esac
+      case "$seg" in
+        *'{'*|*'['*|*,*) expect=0 ;;
+      esac
+      last=""
+    done
+  done < "$manifest"
+  return 1
 }
 
 semver_is_newer() {
@@ -240,15 +303,13 @@ canonical_toolkit_root() {
   fi
 }
 
-select_cache_toolkit() {
-  local cache_root="$1" root version best_root="" best_version=""
-  SELECTED_CACHE_ROOT=""
-  SELECTED_CACHE_VERSION=""
+select_cache_toolkit() { # <cache-root> <source> [<glob: 既定は */ff-dev-toolkit/*>]
+  local cache_root="$1" source="$2" pattern="${3:-*/ff-dev-toolkit/*}" root version
   [ -d "$cache_root" ] || return 1
-  for root in "$cache_root"/*/ff-dev-toolkit/*; do
+  # shellcheck disable=SC2231 # pattern は固定の glob（呼び出し側の定数）で、展開させるのが目的
+  for root in "$cache_root"/$pattern; do
     [ -d "$root" ] || continue
-    version="$(toolkit_manifest_version "$root" 2>/dev/null || true)"
-    if [ -z "$version" ]; then
+    if ! version="$(toolkit_manifest_version "$root" 2>/dev/null)" || [ -z "$version" ]; then
       echo "WARNING: ff-dev-toolkit cache 候補の安定版 version を読めないためスキップします: $root" >&2
       continue
     fi
@@ -256,33 +317,96 @@ select_cache_toolkit() {
       echo "WARNING: ff-dev-toolkit cache 候補の multi-agent.sh が不正なためスキップします: version=$version root=$root" >&2
       continue
     fi
-    if [ -z "$best_version" ] || semver_is_newer "$version" "$best_version"; then
-      best_root="$root"
-      best_version="$version"
+    if [ -z "$CACHE_BEST_VERSION" ] || semver_is_newer "$version" "$CACHE_BEST_VERSION"; then
+      CACHE_BEST_ROOT="$root"; CACHE_BEST_VERSION="$version"; CACHE_BEST_SOURCE="$source"
+    fi
+    # 内容 ID は診断用で、採用判定には使わない。最終照合と同じ比較を通し、比較不能を
+    # 一致として扱わない。設定版の検査は選択後に行い、不正なら別候補へ逃がさない。
+    if compare_toolkit_template "$root" 2>/dev/null \
+       && { [ -z "$CACHE_MATCH_VERSION" ] || semver_is_newer "$version" "$CACHE_MATCH_VERSION"; }; then
+      CACHE_MATCH_ROOT="$root"; CACHE_MATCH_VERSION="$version"; CACHE_MATCH_SOURCE="$source"
     fi
   done
-  [ -n "$best_root" ] || return 1
-  SELECTED_CACHE_ROOT="$best_root"
-  SELECTED_CACHE_VERSION="$best_version"
+  return 0
 }
 
-verify_toolkit_identity() {
-  local root="$1" version="$2" config_version template
-  template="$root/scripts/templates/codex-review.sh"
-  # 比較は行末を正規化して行う（Issue #658）。Windows の plugin cache はテンプレートを
+# 比較と同じ行末 CR 除去の規則で、末尾 LF も含めて stream のまま識別する。
+# ID 側の sed は LC_ALL=C、比較側は呼出元の locale を使う（同じ locale とは限らない）。
+# git は diff の既存前提。識別だけなので -w で object DB へ書かず、失敗や空出力は採用しない。
+normalized_content_id() {
+  local path="$1" digest cr=$'\r'
+  [ -f "$path" ] && [ -r "$path" ] || return 1
+  digest="$(LC_ALL=C sed "s/${cr}\$//" "$path" | git hash-object --stdin)" || return 1
+  [ -n "$digest" ] || return 1
+  printf 'git-blob:%s\n' "$digest"
+}
+
+compare_toolkit_template() {
+  local template="$1/scripts/templates/codex-review.sh"
+  local comparison_rc=2 comparison_reason="" compare_dir=""
+  # 比較は行末を正規化して行う（ff-dev-toolkit 開発元 Issue 番号 658）。Windows の plugin cache はテンプレートを
   # CRLF で持つことがあり、setup は配置時に LF へ正規化する。byte 比較のままだと、
-  # 内容が同一の正規構成（CRLF cache + LF 配置済みシム）を「版が一致しません」で
+  # 内容が同一の正規構成（CRLF cache + LF 配置済みシム）を内容不一致として
   # 拒否してレビューが 1 件も走らない。正規化は**行末の CR だけ**を落とす —
   # `tr -d '\r'` は本文中の CR も消すため、CR の有無だけ違う別内容を同一版と
   # 誤認する（setup 側 setup_strip_cr と同じ判定）。
-  if [ ! -r "$template" ] || ! cmp -s <(sed $'s/\r$//' "$0") <(sed $'s/\r$//' "$template"); then
-    echo "ERROR: 解決した ff-dev-toolkit と配置済み shim の版が一致しません。" >&2
+  # --print-toolkit-root を含むこの照合には、${TMPDIR:-/tmp} 配下へ書ける一時領域が必要。
+  # TMPDIR が未設定または空なら /tmp を使う。書込み不能なら比較不能の rc=2、stdout 空で止まる。
+  # process substitution では sed の失敗が cmp の不一致/一致へ化ける。入力生成の
+  # 成否と cmp の rc を別々に保持し、内容 ID の取得可否で判定原因を上書きしない。
+  if [ ! -e "$template" ]; then
+    comparison_reason="template が存在しません"
+  elif [ ! -f "$template" ] || [ ! -r "$template" ]; then
+    comparison_reason="template を読み取れません"
+  elif [ ! -f "$0" ] || [ ! -r "$0" ]; then
+    comparison_reason="配置済み shim を読み取れません"
+  elif compare_dir="$(mktemp -d "${TMPDIR:-/tmp}/codex-review-identity.XXXXXX")"; then
+    if sed $'s/\r$//' "$0" > "$compare_dir/shim" \
+       && sed $'s/\r$//' "$template" > "$compare_dir/template"; then
+      comparison_rc=0
+      cmp -s "$compare_dir/shim" "$compare_dir/template" || comparison_rc=$?
+      if [ "$comparison_rc" -gt 1 ]; then comparison_reason="正規化入力の比較に失敗しました"; fi
+    else
+      comparison_reason="正規化入力を読み取れません"
+    fi
+    rm -rf "$compare_dir"
+  else
+    comparison_reason="比較用の一時ディレクトリを作成できません"
+  fi
+  TOOLKIT_COMPARISON_REASON="$comparison_reason"
+  return "$comparison_rc"
+}
+
+verify_toolkit_identity() {
+  local root="$1" version="$2" config_version template template_id shim_id
+  local comparison_rc=0 comparison_reason=""
+  template="$root/scripts/templates/codex-review.sh"
+  compare_toolkit_template "$root" || comparison_rc=$?
+  comparison_reason="$TOOLKIT_COMPARISON_REASON"
+  if [ "$comparison_rc" -ne 0 ]; then
+    if ! template_id="$(normalized_content_id "$template")"; then template_id="(取得不可)"; fi
+    if ! shim_id="$(normalized_content_id "$0")"; then shim_id="(取得不可)"; fi
+    if [ "$comparison_rc" -eq 1 ]; then
+      echo "ERROR: 解決した ff-dev-toolkit の template と配置済み shim が内容不一致です。" >&2
+      echo "       同じ版番号でも、未リリースの変更などで内容が異なる場合があります。" >&2
+    else
+      echo "ERROR: template と配置済み shim の内容の一致を確認できません（${comparison_reason}）。" >&2
+    fi
+    if [ "$template_id" = "(取得不可)" ] || [ "$shim_id" = "(取得不可)" ]; then
+      echo "       一部または両方の内容 ID を取得できません（上記の拒否原因は変わりません）。" >&2
+    fi
     echo "       toolkit=${root} version=${version}" >&2
-    echo "       bash ${root}/scripts/setup-multi-agent.sh を再実行してください。" >&2
+    echo "       template=${template} content-id=${template_id}" >&2
+    echo "       shim=$0 content-id=${shim_id}" >&2
+    echo "       content-id は行末の CR だけを除いた Git blob の識別子です。" >&2
+    echo "       使用する toolkit を確認し、bash \"${root}/scripts/setup-multi-agent.sh\" を再実行してください。" >&2
+    echo "       正規リリース版を使う場合は、対象版の toolkit を導入・明示して同じ setup を再実行してください。" >&2
+    echo "       setup は追跡ファイルの scripts/codex-review.sh を書き換えます。シムの同期は機能 PR へ混ぜず、単独の PR で行ってください。" >&2
+    echo "       作業ツリーのシムを変えずに進めるなら、シムと内容が一致する版の toolkit を FF_DEV_TOOLKIT_ROOT で渡してください。" >&2
     return 2
   fi
-  config_version="$(sed -nE 's/^toolkit_version:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$root/scripts/agent-config.yaml" 2>/dev/null || true)"
-  if [ "$config_version" != "$version" ]; then
+  if ! config_version="$(sed -nE 's/^toolkit_version:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$root/scripts/agent-config.yaml" 2>/dev/null)" \
+     || [ "$config_version" != "$version" ]; then
     echo "ERROR: ff-dev-toolkit の plugin version と agent-config.yaml が一致しません。" >&2
     echo "       plugin=${version} agent-config=${config_version:-missing} root=${root}" >&2
     return 2
@@ -301,45 +425,99 @@ usable_orchestrator() {
 }
 
 resolve_toolkit() {
-  local root version sidecar sidecar_value="" codex_cache claude_cache
-  local codex_root="" codex_version="" claude_root="" claude_version=""
+  local root version sidecar sidecar_value="" codex_cache="" claude_base="" claude_cache="" claude_synced=""
+  local claude_root_phys="" claude_manifest_name=""
+  CACHE_BEST_ROOT=""; CACHE_BEST_VERSION=""; CACHE_BEST_SOURCE=""
+  CACHE_MATCH_ROOT=""; CACHE_MATCH_VERSION=""; CACHE_MATCH_SOURCE=""
   RESOLVED_ORCHESTRATOR=""
   RESOLVED_TOOLKIT_ROOT=""
   RESOLVED_TOOLKIT_VERSION=""
   RESOLVED_TOOLKIT_SOURCE=""
+  RESOLVED_FAIL_ENV=""
   if [ -n "${FF_DEV_TOOLKIT_ROOT:-}" ]; then
     # skill 群は FF_DEV_TOOLKIT_ROOT を**プラグインルート**として定義し
     # ${FF_DEV_TOOLKIT_ROOT}/scripts/multi-agent.sh を叩く。scripts/ を直接指す
     # 使い方も許すため両方を候補にする（前者が正規形）。
     if ! root="$(canonical_toolkit_root "$FF_DEV_TOOLKIT_ROOT")"; then
+      RESOLVED_FAIL_ENV="FF_DEV_TOOLKIT_ROOT"
       echo "ERROR: FF_DEV_TOOLKIT_ROOT が設定されていますが、使える multi-agent.sh がありません。" >&2
       echo "       指定: ${FF_DEV_TOOLKIT_ROOT}" >&2
       echo "       明示指定を黙って無視して別の toolkit で走ることはしません。" >&2
       print_toolkit_path_shapes "       "
       return 2
     fi
-    version="$(toolkit_manifest_version "$root" 2>/dev/null || true)"
-    [ -n "$version" ] || { echo "ERROR: FF_DEV_TOOLKIT_ROOT の plugin version を読めません: $root" >&2; return 2; }
-    set_resolved_toolkit "$root" "$version" "explicit"
-    return $?
+    if ! version="$(toolkit_manifest_version "$root" 2>/dev/null)" || [ -z "$version" ]; then
+      RESOLVED_FAIL_ENV="FF_DEV_TOOLKIT_ROOT"
+      echo "ERROR: FF_DEV_TOOLKIT_ROOT の plugin version を読めません: $root" >&2
+      return 2
+    fi
+    set_resolved_toolkit "$root" "$version" "explicit" || { RESOLVED_FAIL_ENV="FF_DEV_TOOLKIT_ROOT"; return 2; }
+    return 0
   fi
 
-  codex_cache="${CODEX_HOME:-${HOME}/.codex}/plugins/cache"
-  claude_cache="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/plugins/cache"
-  if select_cache_toolkit "$codex_cache"; then
-    codex_root="$SELECTED_CACHE_ROOT"
-    codex_version="$SELECTED_CACHE_VERSION"
+  # Claude Code セッションでは CLAUDE_PLUGIN_ROOT が渡る。別プラグイン（manifest で別名と確定、
+  # または manifest を省略した無関係な実在プラグイン）は通常探索へ進み、ff-dev-toolkit 自身または
+  # 不在・壊れた manifest 等は plugin root 固定契約どおり別候補へ逃げず exit 2 で止める。
+  if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+    claude_root_phys="$(CDPATH= cd -P -- "$CLAUDE_PLUGIN_ROOT" 2>/dev/null && pwd -P)" || claude_root_phys=""
+    if [ -n "$claude_root_phys" ]; then
+      claude_manifest_name="$(toolkit_manifest_name "$claude_root_phys" 2>/dev/null)" || claude_manifest_name=""
+    fi
+    if [ -n "$claude_root_phys" ] && [ -z "$claude_manifest_name" ] \
+       && [ ! -e "${claude_root_phys}/.claude-plugin/plugin.json" ] \
+       && [ ! -L "${claude_root_phys}/.claude-plugin/plugin.json" ] \
+       && [ ! -e "${claude_root_phys}/multi-agent.sh" ] \
+       && [ ! -e "${claude_root_phys}/scripts/multi-agent.sh" ] \
+       && [ ! -e "${claude_root_phys}/scripts/templates/codex-review.sh" ]; then
+      :
+    elif [ -z "$claude_manifest_name" ] || [ "$claude_manifest_name" = "ff-dev-toolkit" ]; then
+      if ! root="$(canonical_toolkit_root "$CLAUDE_PLUGIN_ROOT")"; then
+        RESOLVED_FAIL_ENV="CLAUDE_PLUGIN_ROOT"
+        echo "ERROR: CLAUDE_PLUGIN_ROOT が設定されていますが、使える multi-agent.sh がありません。" >&2
+        echo "       指定: ${CLAUDE_PLUGIN_ROOT}" >&2
+        echo "       plugin root 固定契約のため、別の toolkit へ切り替えて走ることはしません。" >&2
+        print_toolkit_path_shapes "       "
+        return 2
+      fi
+      if ! version="$(toolkit_manifest_version "$root" 2>/dev/null)" || [ -z "$version" ]; then
+        RESOLVED_FAIL_ENV="CLAUDE_PLUGIN_ROOT"
+        echo "ERROR: CLAUDE_PLUGIN_ROOT の plugin version を読めません: $root" >&2
+        return 2
+      fi
+      set_resolved_toolkit "$root" "$version" "claude-plugin-root" || { RESOLVED_FAIL_ENV="CLAUDE_PLUGIN_ROOT"; return 2; }
+      return 0
+    fi
   fi
-  if select_cache_toolkit "$claude_cache"; then
-    claude_root="$SELECTED_CACHE_ROOT"
-    claude_version="$SELECTED_CACHE_VERSION"
+
+  if [ -n "${CODEX_HOME:-}" ] || [ -n "${HOME:-}" ]; then
+    codex_cache="${CODEX_HOME:-${HOME}/.codex}/plugins/cache"
+    select_cache_toolkit "$codex_cache" codex-cache || true
   fi
-  if [ -n "$codex_root" ] && { [ -z "$claude_root" ] || ! semver_is_newer "$claude_version" "$codex_version"; }; then
-    set_resolved_toolkit "$codex_root" "$codex_version" "codex-cache"
-    return $?
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ] || [ -n "${HOME:-}" ]; then
+    claude_base="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/plugins"
+    claude_cache="${claude_base}/cache"
+    claude_synced="${claude_base}/synced"
+    select_cache_toolkit "$claude_cache" claude-cache || true
+    select_cache_toolkit "$claude_synced" claude-synced "*/ff-dev-toolkit" || true
   fi
-  if [ -n "$claude_root" ]; then
-    set_resolved_toolkit "$claude_root" "$claude_version" "claude-cache"
+  # GROK_HOME も HOME も無い環境（set -u）では grok の置き場を推測しない — Codex / Claude の解決を巻き添えにしない
+  local grok_home="${GROK_HOME:-}"
+  [ -n "$grok_home" ] || { [ -z "${HOME:-}" ] || grok_home="${HOME}/.grok"; }
+  if [ -n "$grok_home" ]; then
+    select_cache_toolkit "${grok_home}/installed-plugins" installed-by-grok "ff-dev-toolkit-*" || true
+  fi
+  # 同じ一致状態・同じ版なら、先に走査した Codex → Claude cache → Claude synced → grok を保持する。
+  if [ -n "$CACHE_BEST_ROOT" ]; then
+    if [ -n "$CACHE_MATCH_ROOT" ]; then
+      set_resolved_toolkit "$CACHE_MATCH_ROOT" "$CACHE_MATCH_VERSION" "$CACHE_MATCH_SOURCE" || return $?
+      if semver_is_newer "$CACHE_BEST_VERSION" "$CACHE_MATCH_VERSION"; then
+        echo "WARNING: より新しい ff-dev-toolkit があります: version=${CACHE_BEST_VERSION} root=${CACHE_BEST_ROOT}。配置済み shim と内容一致する version=${CACHE_MATCH_VERSION} を使用します。" >&2
+        echo "         シムを同期するには bash \"${CACHE_BEST_ROOT}/scripts/setup-multi-agent.sh\" を再実行してください。" >&2
+        echo "         setup は追跡ファイルの scripts/codex-review.sh を書き換えます。シムの同期は機能 PR へ混ぜず、単独の PR で行ってください。" >&2
+      fi
+      return 0
+    fi
+    set_resolved_toolkit "$CACHE_BEST_ROOT" "$CACHE_BEST_VERSION" "$CACHE_BEST_SOURCE"
     return $?
   fi
 
@@ -347,8 +525,10 @@ resolve_toolkit() {
   if [ -f "$sidecar" ]; then
     sidecar_value="$(read_sidecar_first_line "$sidecar")"
     if [ -n "$sidecar_value" ] && root="$(canonical_toolkit_root "$sidecar_value")"; then
-      version="$(toolkit_manifest_version "$root" 2>/dev/null || true)"
-      [ -n "$version" ] || { echo "ERROR: sidecar が指す toolkit の version を読めません: $root" >&2; return 2; }
+      if ! version="$(toolkit_manifest_version "$root" 2>/dev/null)" || [ -z "$version" ]; then
+        echo "ERROR: sidecar が指す toolkit の version を読めません: $root" >&2
+        return 2
+      fi
       set_resolved_toolkit "$root" "$version" "sidecar"
       return $?
     fi
@@ -377,7 +557,7 @@ sidecar_recorded_value() {
 
 warn_env_masked_sidecar() {
   # FF_DEV_TOOLKIT_ROOT が使えないサイドカーを覆い隠す事故だけを告知する。
-  # 実測（Issue #603）: 同じシェルで FF_DEV_TOOLKIT_ROOT を export したまま成功したため
+  # 実測（ff-dev-toolkit 開発元 Issue 番号 603）: 同じシェルで FF_DEV_TOOLKIT_ROOT を export したまま成功したため
   # 「サイドカーは正しい」と誤って結論し、env の無い次のシェル（= 実際の運用）で失敗した。
   #
   # **cache 経路は対象にしない。** env はシェルスコープなので「ここでは在るが次では無い」が
@@ -394,7 +574,7 @@ warn_env_masked_sidecar() {
   #
   # 判定は canonical_toolkit_root（= 使えるオーケストレータを指しているか）までで、版や
   # 配置済みテンプレートの同一性（verify_toolkit_identity）は見ない。**据え置きの判断**
-  # （Issue #769 項目 4 で再確認。結論と根拠の正本は Issue #742 のレビューコメント）:
+  # （ff-dev-toolkit 開発元 Issue 番号 769 項目 4 で再確認。結論と根拠の正本は ff-dev-toolkit 開発元 Issue 番号 742 のレビューコメント）:
   # そこまで見ると、テンプレートを編集中の開発 clone を指すサイドカーで毎回鳴ることになり、
   # 上で避けたはずの «常時鳴る警告» を自分で作る。この境界の外（版不一致の覆い隠し）は
   # 告知の対象外である。
@@ -404,7 +584,7 @@ warn_env_masked_sidecar() {
   [ "$RESOLVED_TOOLKIT_SOURCE" = "explicit" ] || return 0
   [ -f "$FF_ROOT_SIDECAR_PATH" ] || return 0
   # 生の読み取りは read_sidecar_first_line に一本化（末尾改行なしの非 0 で値を捨てて
-  # いた Issue #807 の誤警告は、あちらのコメントを参照）。空ファイル・読み取り不能では
+  # いた ff-dev-toolkit 開発元 Issue 番号 807 の誤警告は、あちらのコメントを参照）。空ファイル・読み取り不能では
   # 空が返るため、従来どおり警告になる。
   sidecar_value="$(read_sidecar_first_line "$FF_ROOT_SIDECAR_PATH")"
   if [ -n "$sidecar_value" ] && canonical_toolkit_root "$sidecar_value" >/dev/null 2>&1; then
@@ -443,7 +623,7 @@ load_resolved_toolkit() {
   fi
   if [ "$resolve_rc" -ne 0 ]; then
     echo "ERROR: multi-agent.sh が見つかりません。" >&2
-    echo "       探索順: FF_DEV_TOOLKIT_ROOT → Codex/Claude cache の最大版（同版は Codex 優先）→ ${FF_ROOT_SIDECAR_PATH}" >&2
+    echo "       探索順: FF_DEV_TOOLKIT_ROOT → CLAUDE_PLUGIN_ROOT（ff-dev-toolkit 自身のとき）→ Codex/Claude cache・Claude synced（${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/synced/*/ff-dev-toolkit）・grok の導入実体（${GROK_HOME:-~/.grok}/installed-plugins）の内容一致候補の最大版（無ければ全体の最大版を照合。同版は Codex → Claude cache → Claude synced → grok）→ ${FF_ROOT_SIDECAR_PATH}" >&2
     if [ -f "$FF_ROOT_SIDECAR_PATH" ]; then
       echo "       サイドカーは在りますが、指す先に multi-agent.sh がありません" >&2
       echo "       記録値: $(sidecar_recorded_value "$FF_ROOT_SIDECAR_PATH")" >&2
@@ -452,6 +632,7 @@ load_resolved_toolkit() {
       echo "       サイドカーがありません。setup-multi-agent.sh を実行して配置し直すか、" >&2
       echo "       FF_DEV_TOOLKIT_ROOT を toolkit のプラグインルートへ向けてください。" >&2
     fi
+    echo "       クラウド環境などで自動探索外のパスにある場合は FF_DEV_TOOLKIT_ROOT=\"<ff-dev-toolkit のパス>\" を指定して再実行してください。" >&2
     print_toolkit_path_shapes "       "
     return "$resolve_rc"
   fi
@@ -547,7 +728,8 @@ ${SCRIPT_NAME} — Codex cross-model レビュー（multi-agent.sh への薄い�
                         ための契約。解決順・fail closed はレビュー時と同じ）。
                         =kv は root= / version= / source= の 3 行。レビュー系オプションと排他。
                         終了コード: 0=解決 / 1=見つからない（stdout 空）/ 2=解決を拒否
-                        （FF_DEV_TOOLKIT_ROOT が不正・配置済みシムとの版不整合など。stdout 空）
+                        （内容不一致・比較不能・設定版不一致・明示指定不正等。stdout 空）
+                        照合には \${TMPDIR:-/tmp} 配下の書き込み可能な一時領域が必要
   --review-context-file <path>
                         前回レビューと通過済みゲートの証拠を review prompt へ渡す。
                         acceptance-criteria 観点向けに Issue / PR 本文の AC 記載を
@@ -633,7 +815,7 @@ append_review_context_file() {
     exit 2
   fi
   context_bytes="$(wc -c <"$context_file" | tr -d ' ')"
-  if ! printf '%s\n' "$context_bytes" | grep -Eq '^[0-9]+$' \
+  if [[ ! "$context_bytes" =~ ^[0-9]+$ ]] \
     || [ "$context_bytes" -eq 0 ] || [ "$context_bytes" -gt 65536 ]; then
     echo "ERROR: --review-context-file は 1〜65536 bytes にしてください: ${context_bytes:-unknown}" >&2
     exit 2
@@ -771,14 +953,14 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --all-perspectives)
-      # 前回レビューの Critical state を復旧するための明示フラグ（Issue #970）。
+      # 前回レビューの Critical state を復旧するための明示フラグ（ff-dev-toolkit 開発元 Issue 番号 970）。
       # multi-agent.sh に同名のフラグは無い — あちらでは「全観点」は観点フィルタの
       # **不在**（--perspective / --exclude-perspective / --mode cross-model を渡さない
       # unfiltered full review）で表現され、それがそのまま「新しい review series を
       # 開始する」正規の復旧手段になっている。そこでこのフラグは委譲 argv に何かを
       # 足すのではなく、「観点を絞る指定が一切無いこと」をシムが保証する形で写す。
       # verbatim に転送すると委譲先の Unknown option（rc=1）で落ちるだけで、案内どおりの
-      # コマンドが通らないという Issue #970 の形が残る。
+      # コマンドが通らないという ff-dev-toolkit 開発元 Issue 番号 970 の形が残る。
       ALL_PERSPECTIVES_GIVEN=1
       shift
       ;;
@@ -895,7 +1077,7 @@ while [ $# -gt 0 ]; do
       # 復旧形に固定の `--cli codex-cli` は書かない。このシムが codex 不在の --dry-run で
       # 外そうとしている当の引数で、案内どおり付けると codex-cli の観点の fallback
       # 再割り当てが --cli フィルタに弾かれて「Execution plan is empty」へ戻る。codex
-      # だけに絞る従来形は、codex が入っている環境で利用者が足す（Issue 1600）。
+      # だけに絞る従来形は、codex が入っている環境で利用者が足す（ff-dev-toolkit 開発元 Issue 番号 1600）。
       echo "ERROR: ${SCRIPT_NAME} は '${1}' を受け付けません。" >&2
       echo "       対応オプションは --help で確認してください。" >&2
       echo "       それ以外は multi-agent.sh を直接呼んで指定してください:" >&2
@@ -950,7 +1132,8 @@ if [ -n "$PRINT_ROOT_FORMAT" ]; then
     exit 2
   fi
   # 解決は委譲時と同じ関数（診断も同じ。ERROR / ℹ️ はすべて stderr）。rc は
-  # 0 = 解決 / 1 = 無い / 2 = 明示指定が不正 をそのまま返す。stdout は解決したときだけ書く。
+  # 0 = 解決 / 1 = 無い / 2 = 解決拒否（内容不一致/比較不能/設定版不一致/明示指定不正等）
+  # をそのまま返す。stdout は解決したときだけ書く。
   _resolve_rc=0
   load_resolved_toolkit || _resolve_rc=$?
   [ "$_resolve_rc" -eq 0 ] || exit "$_resolve_rc"
@@ -983,14 +1166,16 @@ fi
 
 # ── 旧ラッパーの env を写す ────────────────────────────────────────────────────
 # 旧ラッパーは CODEX_* を解釈していた。シムはこれらを直接は使わないので、設定された
-# まま黙って走ると「指定したつもりの設定が効いていない」状態になる（ユーザー設定を
-# 黙って上書きしていた ACE-70-2 と同じ形の実害）。
+# まま黙って走ると「指定したつもりの設定が効いていない」状態になる（旧 codex-review.sh が
+# モデル既定値でユーザー設定を黙って上書きしていた件 — ff-dev-toolkit 開発元の Playbook に
+# 記録 — と同じ形の実害。
+# 出典は冒頭「受け付けないものは黙って捨てない」節の permalink）。
 #
 # 当初は一律 exit 2 で拒否していた。しかし移行にあたって消費リポジトリを実測したら
 # **7 本すべてがこれらを設定しており**、拒否はそのまま「移行できない」を意味した。
 # そこで黙殺と拒否の間に**写像 + 1 行通知**を置く。写せないものだけ拒否を残す。
 #
-# Issue #419 で effort 単体の正規入口を追加したため、旧 CODEX_REASONING_EFFORT も
+# ff-dev-toolkit 開発元 Issue 番号 419 で effort 単体の正規入口を追加したため、旧 CODEX_REASONING_EFFORT も
 # 1:1 で写せる。新旧が併存するときは新しい名前を優先し、どちらを使ったか通知する。
 if [ -n "${CODEX_MODEL:-}" ]; then
   # 「新しい設定」は MULTI_AGENT_MODEL_CODEX_CLI **だけではない**。codex-cli の
@@ -1177,10 +1362,9 @@ fi
 # Claude Code cloud の実測（2026-09-08）: codex CLI が PATH に無く、sidecar も ~/.claude の
 # plugin cache も持ち込まれないため、このシムは toolkit 解決で exit=1 して止まっていた。
 # 止まること自体は正しい（黙って 0 で抜けるとレビュー済みと誤読される）が、次に何をすべきかが
-# 出力に無かった。self-review.md「レビュー担当の選択と利用制限時の継続」の契約
-# （3. 利用不可なら別候補へ → 4. 別モデルの完走が 0 本なら Toolkit のレビューエージェントを
-# read-only で並列起動 → 5. それでも足りなければ主担当だけで継続し理由を記録）へ降格する旨を
-# 明示する。**このシムはレビューを実行していない**ので終了コードは非 0 のまま
+# 出力に無かった。降格先の規定は self-review.md#レビュー担当の選択と利用制限時の継続 が正本で、
+# 本シムは規定を再掲せず正本を指す（規定の要約をここへ書くと、正本を変えるたびに案内文が腐る）。
+# **このシムはレビューを実行していない**ので終了コードは非 0 のまま
 # （codex 不在は 4、toolkit 未解決は従来どおり解決側の rc）。
 #
 # 案内で挙げる代替 CLI 候補は**委譲先の registry から引く**。案内側に候補名を直書きすると、
@@ -1239,7 +1423,7 @@ print_claude_fallback_notice() { # $1: 理由 / $2: toolkit（multi-agent.sh）�
   # （toolkit 未解決）。「Codex 不在のため」と決め打つと、codex が入っている環境で原因を誤って
   # 名指しし、切り分けを遅らせるだけでなく存在しない問題への起票を生む（導入先で実測）。
   echo "⚠️  クロスレビューを実行できないため Claude セルフレビュー（別コンテキストの reviewer サブエージェント）へ降格します: ${reason}" >&2
-  echo "   降格先（self-review.md §レビュー担当の選択と利用制限時の継続 3〜5）:" >&2
+  echo "   降格先（規定の正本は self-review.md §レビュー担当の選択と利用制限時の継続）:" >&2
   if [ "$toolkit_usable" -eq 1 ]; then
     candidates="$(derive_fallback_cli_candidates "${RESOLVED_ORCHESTRATOR:-}" "codex-cli")"
     if [ -n "$candidates" ]; then
@@ -1260,13 +1444,16 @@ print_claude_fallback_notice() { # $1: 理由 / $2: toolkit（multi-agent.sh）�
     if [ "$resolve_rc" -eq 2 ] && [ -n "${FF_DEV_TOOLKIT_ROOT:-}" ]; then
       echo "     1. FF_DEV_TOOLKIT_ROOT を修正するか unset する（この変数は cache / サイドカーより先に勝つので、setup-multi-agent.sh の再実行では解決先が変わりません）" >&2
       echo "        現在値: ${FF_DEV_TOOLKIT_ROOT}" >&2
-      echo "        unset すれば Codex/Claude cache → サイドカーの探索へ進めます。拒否の理由は上の ERROR 行が示しています。" >&2
+      echo "        unset すれば Codex/Claude cache・Claude synced・grok の導入実体 → サイドカーの探索へ進めます。拒否の理由は上の ERROR 行が示しています。" >&2
+    elif [ "$resolve_rc" -eq 2 ] && [ "${RESOLVED_FAIL_ENV:-}" = "CLAUDE_PLUGIN_ROOT" ] && [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+      echo "     1. CLAUDE_PLUGIN_ROOT のパスを確認するか、有効な ff-dev-toolkit を FF_DEV_TOOLKIT_ROOT へ明示指定する（CLAUDE_PLUGIN_ROOT が不整合の間は setup-multi-agent.sh の再実行だけでは解決先が変わりません）" >&2
+      echo "        現在値: ${CLAUDE_PLUGIN_ROOT}" >&2
+      echo "        ff-dev-toolkit プラグインの再導入・セッション再起動、または有効な実体への FF_DEV_TOOLKIT_ROOT 指定で復旧できます。拒否の理由は上の ERROR 行が示しています。" >&2
     else
       echo "     1. setup-multi-agent.sh を再実行して toolkit を配置し直す（解決できるまで別 CLI への再配分も実行できない）" >&2
     fi
   fi
-  echo "     2. 別モデルの完走が 0 本なら pr-review-toolkit:code-reviewer 等の reviewer サブエージェントを read-only で起動する" >&2
-  echo "     3. それも不可なら主担当のみで継続し、PR / 最終報告に「クロスレビュー未実施」と候補別の利用不可理由を残す" >&2
+  echo "     2. 別 CLI を加えない回の扱い（Toolkit の reviewer サブエージェントを read-only で起動する任意の段を含む）と完了条件・記録の書式は正本 4〜6 のとおり（本シムは再掲しない）" >&2
   echo "   このシムはレビューを実行していません（非 0 終了。レビュー済みと読まないこと）。" >&2
 }
 
@@ -1303,20 +1490,20 @@ fi
 # 食い違うので、下の警告文はその 2 点を必ず併記すること（片方だけだと「プランが出たの
 # だから実行できる」と読める）。
 #
-# 外してもプランが出ない構成が 2 つあり、rc=1 の理由が違う。どちらも本分岐では直せない
-# ので、警告文で読み分けられるようにする:
+# 外してもプランが出ない場合は、本分岐だけでは直せない理由を警告文で読み分ける:
 #   ・設定済みの pair 主 reviewer が未導入  → `ERROR: main reviewer '<名前>' is not
 #     installed.`（例: 主を claude-code に設定したまま grok だけが入っている環境）
 #   ・AI CLI が 1 本も無い                  → `ERROR: No AI CLIs are installed`
 # 主 reviewer に既定値は無い。未設定なら委譲先は `No reviewers configured — falling back
 # to the distributed plan.` で分散プランへ縮退し、残りの非従量 CLI が観点を引き受けた
-# プランを rc=0 で出す（copilot だけなら分散プランの既定除外で Execution plan is empty の
-# rc=1）。案内に「既定 claude-code」と書くと、reviewers 設定の無い環境で grok だけが
-# 入っているときの帰結（rc=0）を rc=1 と偽る。
+# 有効なプランを rc=0 で出す。copilot だけなら既定除外、headless Grok だけで
+# command-requiring 観点（error-handler-hunt / security-analysis）を含む場合は
+# 代替不在で rc=1。後者はそれらの観点を明示除外すれば残りのプランを確認できる。
+# 主 reviewer 未設定と、設定済みの主不在は区別する。
 #
 # 警告が案内する復旧手段は**このシムが受け付けるもの**に限る。委譲先の
 # `--set-reviewers` はこのシムが受け付けないので、案内に書くと案内どおり渡した利用者を
-# 上の未対応オプション経路が rc=2 で拒む（消費側で実測・Issue 1600）。主 reviewer の
+# 上の未対応オプション経路が rc=2 で拒む（消費側で実測・ff-dev-toolkit 開発元 Issue 番号 1600）。主 reviewer の
 # 差し替えは env（MULTI_AGENT_REVIEW_MAIN）かプロジェクト設定で案内し、
 # `--set-reviewers` は multi-agent.sh を直接呼ぶときだけ使えると併記する。
 #
@@ -1364,8 +1551,9 @@ if ! command -v -- "$_codex_bin" >/dev/null 2>&1; then
     echo "         --cli は委譲先では分散モードのフィルタなので、外すと review の既定である pair モードへ戻ります。表示されるのは multi-agent.sh --task review と同じプラン（pair の主 reviewer が review 観点すべてを担当する形）です。" >&2
     echo "         このシムを --dry-run なしで実行すると、従来どおり codex 不在で rc=4 停止します（プランが出たことは実行できることを意味しません）。" >&2
     echo "         実行するには codex の導入（または CODEX_REVIEW_CODEX_BIN の修正）が要ります。表示されたプランをそのまま走らせるなら multi-agent.sh を直接呼んでください。" >&2
-    echo "         プランが出ない構成が 2 つあり、rc=1 の理由が違います。pair の主 reviewer（MULTI_AGENT_REVIEW_MAIN / プロジェクト設定で指定したもの）が未導入なら「main reviewer '<名前>' is not installed.」で止まります（例: 主を claude-code に設定したまま grok だけが入っている環境。MULTI_AGENT_REVIEW_MAIN=<cli> を付けて再実行すると主を変えられます。委譲先の --set-reviewers はこのシムでは受け付けません — multi-agent.sh を直接呼ぶときだけ使えます）。" >&2
+    echo "         プランが出ない場合は、rc=1 の理由を読み分けてください。pair の主 reviewer（MULTI_AGENT_REVIEW_MAIN / プロジェクト設定で指定したもの）が未導入なら「main reviewer '<名前>' is not installed.」で止まります（例: 主を claude-code に設定したまま grok だけが入っている環境。MULTI_AGENT_REVIEW_MAIN=<cli> を付けて再実行すると主を変えられます。委譲先の --set-reviewers はこのシムでは受け付けません — multi-agent.sh を直接呼ぶときだけ使えます）。" >&2
     echo "         主 reviewer が未設定なら、委譲先は「No reviewers configured — falling back to the distributed plan.」で分散プランへ縮退し、残りの非従量 AI CLI が観点を引き受けたプランが rc=0 で出ます（pair のプランではありません。copilot だけの環境は既定除外で「Execution plan is empty」の rc=1 です）。" >&2
+    echo "         headless の grok-cli しかなく command-requiring 観点（error-handler-hunt / security-analysis）を含む場合は代替不在の rc=1 です。--exclude-reviewers error-handler-hunt,security-analysis で残りを確認するか、対応する CLI を導入してください。" >&2
     echo "         AI CLI が 1 本も PATH に無い環境では、--cli を外しても委譲先の CLI 検出が「No AI CLIs are installed」で止まります（rc=1・プランなし）。" >&2
   elif [ "$DRY_RUN_GIVEN" -eq 1 ]; then
     # --dry-run だが --exclude-cli codex-cli が渡っている回。固定の --cli は残すので、
