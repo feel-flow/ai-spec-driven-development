@@ -3,12 +3,14 @@
  * `npm test` では `pretest` が先に dist をビルドする。`npm run test:watch` や `npx vitest` では走らないので、先にビルドする。
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { existsSync } from 'fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 import path from 'path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const SERVER_ENTRY = path.resolve(__dirname, '../dist/index.js');
+const MCP_ROOT = path.resolve(__dirname, '..');
+const SERVER_ENTRY = path.join(MCP_ROOT, 'dist', 'index.js');
 /** 子プロセスの起動待ち（ms）。既定の 5 秒では負荷時に落ちるため長めに取る（OBS-022）。 */
 const STARTUP_TIMEOUT_MS = 30_000;
 /** 全リソースを順に読むテストの上限（ms） */
@@ -30,6 +32,8 @@ const VIRTUAL_RESOURCE_URIS = [
 interface ToolResult { isError: boolean; text: string }
 
 const client = new Client({ name: 'mcp-server-test', version: '0.0.0' });
+const connect = (c: Client, entry: string): Promise<void> =>
+  c.connect(new StdioClientTransport({ command: process.execPath, args: [entry], stderr: 'inherit' }));
 
 const callTool = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
   const result = await client.callTool({ name, arguments: args });
@@ -49,7 +53,7 @@ beforeAll(async () => {
   if (!existsSync(SERVER_ENTRY)) {
     throw new Error(`${SERVER_ENTRY} がありません。先に npm --prefix mcp run build を実行してください`);
   }
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER_ENTRY], stderr: 'inherit' }));
+  await connect(client, SERVER_ENTRY);
 }, STARTUP_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -136,4 +140,34 @@ describe('resources', () => {
       expect(contents[0], uri).toMatchObject({ uri, text: expect.stringMatching(/\S/) });
     }
   }, READ_ALL_TIMEOUT_MS);
+
+  it('起動後にリポジトリの外を指すリンクへ差し替わった文書は読まない', async () => {
+    // サーバーは dist の位置からリポジトリを決めるので、一時フォルダに小さなリポジトリを作って起動する
+    const base = mkdtempSync(path.join(tmpdir(), 'mcp-server-'));
+    const tempClient = new Client({ name: 'mcp-server-test', version: '0.0.0' });
+    try {
+      const guideDir = path.join(base, 'repo', 'docs', 'guide');
+      const outsideDir = path.join(base, 'outside');
+      const tempMcp = path.join(base, 'repo', 'mcp');
+      for (const dir of [guideDir, outsideDir, tempMcp]) mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(guideDir, 'a.md'), 'inside');
+      writeFileSync(path.join(outsideDir, 'a.md'), 'outside');
+      cpSync(path.join(MCP_ROOT, 'dist'), path.join(tempMcp, 'dist'), { recursive: true });
+      cpSync(path.join(MCP_ROOT, 'package.json'), path.join(tempMcp, 'package.json'));
+      symlinkSync(path.join(MCP_ROOT, 'node_modules'), path.join(tempMcp, 'node_modules'), 'junction');
+      await connect(tempClient, path.join(tempMcp, 'dist', 'index.js'));
+
+      const { resources } = await tempClient.listResources();
+      const uri = resources.find(r => r.name === 'docs/guide/a.md')?.uri ?? '';
+      expect(uri).toMatch(/^file:/);
+      expect((await tempClient.readResource({ uri })).contents[0]).toMatchObject({ text: 'inside' });
+
+      rmSync(guideDir, { recursive: true });
+      symlinkSync(outsideDir, guideDir, 'junction');
+      await expect(tempClient.readResource({ uri })).rejects.toThrow('File not found');
+    } finally {
+      await tempClient.close();
+      rmSync(base, { recursive: true, force: true });
+    }
+  }, STARTUP_TIMEOUT_MS);
 });

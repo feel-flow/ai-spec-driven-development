@@ -26,6 +26,7 @@ describe('resolveRepoMarkdown', () => {
     mkdirSync(path.join(root, 'docs'), { recursive: true });
     mkdirSync(path.join(base, 'repo-other'));
     writeFileSync(path.join(root, 'docs', 'a.md'), 'inside');
+    writeFileSync(path.join(root, '..notes.md'), 'inside');
     writeFileSync(path.join(root, '.env'), 'secret');
     writeFileSync(path.join(base, 'repo-other', 'b.md'), 'outside');
     // junction は Windows でも権限なしで作れる（他の OS では通常の symlink になる）
@@ -43,8 +44,8 @@ describe('resolveRepoMarkdown', () => {
     rmSync(base, { recursive: true, force: true });
   });
 
-  it('root 配下の Markdown は実体のパスを返す', () => {
-    expect(resolveRepoMarkdown(root, 'docs/a.md')).toBe(path.join(root, 'docs', 'a.md'));
+  it.each(['docs/a.md', '..notes.md'])('root 配下の Markdown は実体のパスを返す: %s', (file) => {
+    expect(resolveRepoMarkdown(root, file)).toBe(path.join(root, file));
   });
 
   it.each([

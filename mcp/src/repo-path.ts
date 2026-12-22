@@ -20,6 +20,7 @@ export const resolveRepoMarkdown = (root: string, file: string): string | null =
     return null;
   }
   const rel = path.relative(realRoot, realFile);
-  const isInside = !rel.startsWith('..') && !path.isAbsolute(rel);
+  // `..notes.md` のような名前は範囲内なので、親ディレクトリを指す `..` だけを外とみなす
+  const isInside = rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
   return isInside && rel.toLowerCase().endsWith('.md') ? realFile : null;
 };

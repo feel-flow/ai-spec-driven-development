@@ -7,7 +7,7 @@
  *   - プロンプトは公開していない
  * ツールの追加: addTool(name, description, schemaDef, impl) を呼ぶ。引数には .describe() で説明を付ける
  * エラー: 不正な引数と impl の例外は、SDK が isError: true の結果に変換する
- * セキュリティ: extract_section が読むのは、リンクをたどった先が REPO_ROOT 配下にある Markdown だけ（resolveRepoMarkdown）
+ * セキュリティ: 文書は必ず readRepoMarkdown で読む。リンクをたどった先が REPO_ROOT 配下にある Markdown だけを許す
  * 一覧、検索索引、用語集、spec は起動時に 1 回だけ作る。文書の変更を反映するには再起動が必要
  * （extract_section と Markdown の resources/read は、呼ばれるたびにファイルを読む）
  */
@@ -32,7 +32,14 @@ const SPECS_DIR = path.join(DOCS_ROOT, 'specs');
 const GLOSSARY_PATH = path.join(DOCS_TEMPLATE_ROOT, '06-reference', 'GLOSSARY.md');
 
 // ---------- FS helpers ----------
-const readFileSafe = (p: string): string => { try { return fs.readFileSync(p, 'utf-8'); } catch { return ''; } };
+/** 文書の読み取りはすべてここを通す。リポジトリの外と Markdown 以外は読まない。 */
+const readRepoMarkdown = (file: string): string => {
+  const abs = resolveRepoMarkdown(REPO_ROOT, file);
+  if (!abs) throw new Error('File not found');
+  return fs.readFileSync(abs, 'utf-8');
+};
+/** 起動時の索引作り用。読めない文書は空として扱い、サーバーの起動を止めない。 */
+const readFileSafe = (p: string): string => { try { return readRepoMarkdown(toRepoPath(REPO_ROOT, p)); } catch { return ''; } };
 const listMarkdown = (dir: string): string[] => {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
@@ -126,9 +133,7 @@ addTool('extract_section', 'Extract a level-2 markdown heading section.', {
   file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
   heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
-  const abs = resolveRepoMarkdown(REPO_ROOT, String(file));
-  if (!abs) throw new Error('File not found');
-  const sections = splitSections(fs.readFileSync(abs, 'utf-8'));
+  const sections = splitSections(readRepoMarkdown(String(file)));
   const found = sections.find(s => s.title.trim() === String(heading).trim());
   return found ? { title: found.title, content: found.content } : null;
 });
@@ -169,7 +174,7 @@ const mcp = new McpServer({ name: 'ai-spec-driven-development-mcp', version: '0.
 const readResource = (res: ResourceEntry): string => {
   if (res.id === 'virtual/search-index') return JSON.stringify(SEARCH_INDEX, null, 2);
   if (res.id === 'virtual/spec-index') return JSON.stringify({ generatedAt: new Date().toISOString(), ...SPEC_INDEX }, null, 2);
-  return fs.readFileSync(url.fileURLToPath(res.uri), 'utf-8');
+  return readRepoMarkdown(res.id);
 };
 
 for (const t of tools) {
