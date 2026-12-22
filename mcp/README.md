@@ -2,9 +2,10 @@
 
 This MCP server exposes the repository's AI spec-driven development documentation as:
 
-- Resources: each Markdown file and a combined search index
-- Tools: search, section extraction, glossary lookup, and docs listing
-- Prompts: ADR drafting and design review
+- Resources: each Markdown file, a combined search index, and a spec metadata index
+- Tools: search, section extraction, glossary lookup, docs listing, and spec lookup/search
+
+Both are served through the standard MCP methods (`tools/list`, `tools/call`, `resources/list`, `resources/read`), so any MCP-capable client can use them.
 
 ## Install
 
@@ -27,7 +28,7 @@ npm install
 npm install
 ```
 
-2) 動作確認（インデックス構築のみ）
+2) ビルドと動作確認（`npm run check` は `dist/` をビルドしてから、インデックス構築だけを確かめます）
 
 ```bash
 npm run check
@@ -52,7 +53,7 @@ node dist/index.js
 ```
 
 - 標準入出力で待機します（HTTPサーバーではありません）。停止は Ctrl+C。
-- 提供されるリソース/ツール/プロンプトの詳細は本README内の英語セクションを参照してください。
+- 提供されるリソース/ツールの詳細は本README内の英語セクションを参照してください。
 
 ## Run (standalone check)
 
@@ -77,13 +78,16 @@ npm run check
 
 The server will expose:
 
-- Resources: `file://...` markdown files and `mcp://ai-spec-driven-development/index`
+- Resources: `file://...` markdown files, `mcp://ai-spec-driven-development/search-index`, and `mcp://ai-spec-driven-development/spec-index`
 - Tools:
-  - `search({ query, limit })`
+  - `search({ query, limit? })`
   - `extract_section({ file, heading })`
   - `glossary_lookup({ term })`
   - `list_docs({ prefix? })`
-- Prompts: `adr`, `design_review`
+  - `spec_lookup({ specId })`
+  - `spec_search({ query, limit? })`
+
+Each tool returns its full result as JSON text. Invalid arguments and failures come back as a result with `isError: true`.
 
 ### Claude Code (VS Code)
 
@@ -91,7 +95,7 @@ The server will expose:
   - Command: `node`
   - Args: `/absolute/path/to/ai-spec-driven-development/mcp/dist/index.js`
   - Working Directory: `/absolute/path/to/ai-spec-driven-development/mcp`
-- Open this repository and verify Prompts/Tools/Resources are listed.
+- Open this repository and verify Tools/Resources are listed.
 
 ### GitHub Copilot
 
@@ -109,5 +113,6 @@ The server will expose:
 ## Notes
 
 - Glossary is parsed from `docs-template/06-reference/GLOSSARY.md` if present.
-- Section extraction matches exact level-2 headings (`## Heading`).
+- Section extraction matches exact level-2 headings (`## Heading`), and reads only Markdown files inside this repository.
+- Specs are read from `docs/specs/`.
 - Search is a basic keyword match with simple scoring.

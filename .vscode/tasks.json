@@ -18,10 +18,10 @@
 		{
 			"label": "MCP: Check",
 			"type": "shell",
-			"command": "node",
+			"command": "npm",
 			"args": [
-				"index.mjs",
-				"--check"
+				"run",
+				"check"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}/mcp"
@@ -32,26 +32,15 @@
 		{
 			"label": "MCP: Start (stdio)",
 			"type": "shell",
-			"command": "node",
+			"command": "npm",
 			"args": [
-				"index.mjs"
+				"start"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}/mcp"
 			},
 			"isBackground": true,
 			"problemMatcher": []
-		},
-		{
-			"label": "MCP: Check",
-			"type": "shell",
-			"command": "node",
-			"args": [
-				"index.mjs",
-				"--check"
-			],
-			"isBackground": false,
-			"group": "test"
 		}
 	]
 }
