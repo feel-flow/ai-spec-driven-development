@@ -1011,3 +1011,31 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 - 2026-12-22: Issue #637 / PR #638。同期元への反映が必要な文書として 3 件を挙げたが、1 件は同期の対象外だった。別に上書きされる文書があることも書き漏らした。Issue・PR・完了報告に誤った記述が残り、反映作業の冒頭で範囲を調べ直した（初回）
 
 ---
+
+<a id="obs-067"></a>
+
+### OBS-067: マージ後の cleanup は対象 PR の head を保持する worktree ごと削除するので、別セッションが置いた git 管理外の成果物も一緒に消える
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+削除前の clean 判定は gitignore 済みのファイルを数えず、dry-run の一覧にも worktree のパスしか出ない → 削除対象に自分のものでない worktree が出たら、その中で `git status --porcelain --ignored` を実行する。依存やビルド出力以外が残っていれば cleanup を実行せず、持ち主に確かめる。
+
+- 2026-12-22: Issue #631 / PR #632。dry-run の削除対象が担当セッションの worktree で、`.claude/plans/prompt-audit/` に未適用のパッチと監査レポートが残っていた。cleanup を実行せずに止めたため、失ったものは無い（初回）
+
+---
+
+<a id="obs-068"></a>
+
+### OBS-068: 入口文書の読み込みを一時フォルダのコピーで確かめると、`AGENTS.md` の読み込みが記録されず、読まれないと誤判定する
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+同じ内容でも、リポジトリの worktree では読み込まれ、一時フォルダのコピーでは読み込まれなかった（原因は未確定。フォルダが信頼済みかどうかの違いを疑っている） → `InstructionsLoaded` hook で確かめるときは、対象の変更を展開した worktree で Claude Code を起動して測る。
+
+- 2026-12-22: Issue #631 / PR #632。Claude Code 2.1.352。実装したセッションとマージを担当したセッションがどちらも一時フォルダで測り、worktree で測り直した（初回）
+
+---
