@@ -372,17 +372,20 @@ class UserService {
 
 #### 推奨: PRマージ後の自動チェック
 
-PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart hookを設定します。
+PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart hookを `.claude/settings.json` に設定します。スクリプトは直接起動されるため、作成後に `chmod +x .claude/hooks/check-branch-status.sh` で実行権限を付けてください（権限がないと hook は動きません）。
 
 ```json
-// .claude/settings.json
 {
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": ".claude/hooks/check-branch-status.sh",
-        "description": "Check git branch status and warn if needed"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
+            "args": []
+          }
+        ]
       }
     ]
   }

@@ -21,9 +21,13 @@ PRマージ後のブランチ切り替え忘れを防ぐためのスクリプト
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": ".claude/hooks/check-branch-status.sh",
-        "description": "Check git branch status and warn if needed"
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
+            "args": []
+          }
+        ]
       }
     ]
   }
@@ -42,7 +46,7 @@ export BEHIND_THRESHOLD="20"
 
 **使用例:**
 
-Claude Codeセッション開始時に自動的に実行され、以下のような警告が表示されます：
+Claude Codeセッション開始時に自動的に実行され、以下のような警告が Claude に渡されます：
 
 ```
 ⚠️  WARNING: 現在のブランチ 'feature/#123-add-feature' はリモートに存在しません。
@@ -62,7 +66,7 @@ Claude Codeセッション開始時に自動的に実行され、以下のよう
 2. `.claude/settings.json` のhooks設定に追加
 3. スクリプトに実行権限を付与: `chmod +x .claude/hooks/your-script.sh`
 
-詳細は [docs/05-operations/DEPLOYMENT.md](../../docs/05-operations/DEPLOYMENT.md) の「開発環境の最適化」セクションを参照してください。
+詳細は [docs-template/05-operations/DEPLOYMENT.md](../../docs-template/05-operations/DEPLOYMENT.md) の「開発環境の最適化」セクションを参照してください。
 
 ### post-merge.ace.sample.sh（参考）
 

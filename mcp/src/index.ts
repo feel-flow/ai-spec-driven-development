@@ -113,7 +113,7 @@ const addTool = (name: string, description: string, schemaDef: Record<string, z.
   tools.push({ name, description, schema: z.object(schemaDef), impl });
 };
 
-addTool('search', 'Keyword search over docs (title weighted).', {
+addTool('search', 'Search the documentation (README.md, ai_spec_driven_development.md, docs/ and docs-template/) section by section, split at level-2 headings. The query is matched as one substring and is not split into words, so pass a short term rather than a sentence. Returns { file, title, score, excerpt } per section, title matches first, or an empty list. The excerpt is only the text around the first match in the body, and is empty when only the title matches: pass the file and title to extract_section to read more. A title equal to the file name stands for the text before the first level-2 heading, and the file name alone can match: read that text with an empty heading.', {
   query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
   limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
@@ -129,7 +129,7 @@ addTool('search', 'Keyword search over docs (title weighted).', {
   }).filter(Boolean).sort((a, b) => (b!.score - a!.score)).slice(0, lim);
 });
 
-addTool('extract_section', 'Extract a level-2 markdown heading section.', {
+addTool('extract_section', 'Return one level-2 section of a markdown file, including its deeper headings. Take the file path from search or list_docs. The heading must match in full and is case-sensitive; an empty heading returns the text before the first level-2 heading, or null when the file starts with that heading. When several sections share a heading, only the first is returned. Returns { title, content }, or null when no heading matches. Fails when the file does not exist in this repository or is not markdown. A line starting with "## " inside a code block also ends the section, so the content can stop early. Level-3 and deeper headings cannot be requested on their own.', {
   file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
   heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
@@ -138,22 +138,22 @@ addTool('extract_section', 'Extract a level-2 markdown heading section.', {
   return found ? { title: found.title, content: found.content } : null;
 });
 
-addTool('glossary_lookup', 'Lookup a glossary term (case-insensitive).', { term: z.string().describe('Term to look up') }, async ({ term }) => {
+addTool('glossary_lookup', 'Look up one term in docs-template/06-reference/GLOSSARY.md. The term must match in full, ignoring case, and without the note in parentheses that some glossary headings end with: pass API, not API (Application Programming Interface). Returns { term, definition }, or null when nothing matches. Use search for a partial term.', { term: z.string().describe('Term to look up') }, async ({ term }) => {
   const key = Object.keys(GLOSSARY).find(k => k.toLowerCase() === String(term).toLowerCase());
   return key ? { term: key, definition: GLOSSARY[key] } : null;
 });
 
-addTool('list_docs', 'List documentation markdown file paths.', { prefix: z.string().optional().describe('Path prefix filter, e.g. docs-template/02-design/') }, async ({ prefix }) => {
+addTool('list_docs', 'List the indexed markdown files: README.md, ai_spec_driven_development.md, docs/ and docs-template/. The optional prefix is case-sensitive and matches the start of the path. Returns paths relative to the repository root, with no titles or content, or an empty list when nothing matches.', { prefix: z.string().optional().describe('Path prefix filter, e.g. docs-template/02-design/') }, async ({ prefix }) => {
   const rels = MD_FILES.map(f => toRepoPath(REPO_ROOT, f));
   return prefix ? rels.filter(r => r.startsWith(String(prefix))) : rels;
 });
 
-addTool('spec_lookup', 'Retrieve spec by specId.', { specId: z.string().min(1).describe('Spec ID, e.g. ASDD-AUTH-001') }, async ({ specId }) => {
+addTool('spec_lookup', 'Return one specification from docs/specs by its front matter specId. The ID must match in full, ignoring case. Returns { meta, body }, or null when there is no such spec. Use spec_search first when the specId is unknown.', { specId: z.string().min(1).describe('Spec ID, e.g. ASDD-AUTH-001') }, async ({ specId }) => {
   const s = SPEC_INDEX.specs.find(sp => (sp.specId || '').toLowerCase() === String(specId).toLowerCase());
   if (!s) return null; const { body, ...meta } = s; return { meta, body };
 });
 
-addTool('spec_search', 'Substring search over spec title, tags, summary.', {
+addTool('spec_search', 'Find specifications in docs/specs by title, tags or a one-line summary. The query is matched as one substring. The body and summaries written over several lines are not searched: when nothing matches, try search as well. Returns { specId, title, status, score } per match, or an empty list. Use spec_lookup to read the body.', {
   query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
   limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
