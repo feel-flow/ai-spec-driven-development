@@ -50,7 +50,7 @@ ACE（開発知見の蓄積）もプラグインのスキルで回します: `/a
 
 ### 方法C: MCP Server で AI ツール連携
 
-MCP対応クライアント（Claude Code, Claude Desktop等）にサーバーを登録:
+[セットアップ](#セットアップ)の `npm run setup` でサーバーをビルドしてから、MCP対応クライアント（Claude Code, Claude Desktop等）に登録:
 
 ```json
 {

@@ -1,15 +1,13 @@
 /**
  * README が案内する起動先（dist/index.js）を SDK の標準クライアントで stdio 起動して確かめる。
- * dist は `pretest`（package.json）が毎回ビルドするので、古いビルド結果は測らない。
+ * `npm test` では `pretest` が先に dist をビルドする。`npm run test:watch` や `npx vitest` では走らないので、先にビルドする。
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
-import { tmpdir } from 'os';
+import { existsSync } from 'fs';
 import path from 'path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
 const SERVER_ENTRY = path.resolve(__dirname, '../dist/index.js');
 /** 子プロセスの起動待ち（ms）。既定の 5 秒では負荷時に落ちるため長めに取る（OBS-022）。 */
 const STARTUP_TIMEOUT_MS = 30_000;
@@ -51,7 +49,7 @@ beforeAll(async () => {
   if (!existsSync(SERVER_ENTRY)) {
     throw new Error(`${SERVER_ENTRY} がありません。先に npm --prefix mcp run build を実行してください`);
   }
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER_ENTRY], stderr: 'ignore' }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER_ENTRY], stderr: 'inherit' }));
 }, STARTUP_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -95,7 +93,10 @@ describe('tools/call', () => {
     expect(await callToolJson('glossary_lookup', { term: '存在しない用語' })).toBeNull();
   });
 
-  it('list_docs は prefix で絞り込む', async () => {
+  it('list_docs は公開中の Markdown を全件返し、prefix で絞り込む', async () => {
+    const { resources } = await client.listResources();
+    expect(await callToolJson('list_docs', {})).toHaveLength(resources.length - VIRTUAL_RESOURCE_URIS.length);
+
     const files = (await callToolJson('list_docs', { prefix: 'docs-template/' })) as string[];
     expect(files).toContain('docs-template/MASTER.md');
     expect(files.every(f => f.startsWith('docs-template/'))).toBe(true);
@@ -113,24 +114,12 @@ describe('tools/call', () => {
     expect((await callTool('search', { query: 'MASTER', limit: 0 })).isError).toBe(true);
   });
 
+  // 読んでよい範囲の細かい判定（外のファイル、リンク）は repo-path.test.ts で確かめる
   it.each([
     ['存在しないファイル', 'docs-template/NOT_FOUND.md'],
     ['Markdown 以外', 'mcp/package.json'],
   ])('extract_section は%sを読まない', async (_label, file) => {
     expect(await callTool('extract_section', { file, heading: '' })).toEqual({ isError: true, text: 'File not found' });
-  });
-
-  it('extract_section はリポジトリの外に実在する Markdown を読まない', async () => {
-    const outsideDir = mkdtempSync(path.join(tmpdir(), 'mcp-outside-'));
-    try {
-      const outsideFile = path.join(outsideDir, 'outside.md');
-      writeFileSync(outsideFile, 'secret');
-      const file = path.relative(REPO_ROOT, outsideFile);
-      expect(existsSync(path.join(REPO_ROOT, file))).toBe(true); // 「存在しないから拒否」ではないことの確認
-      expect(await callTool('extract_section', { file, heading: '' })).toEqual({ isError: true, text: 'File not found' });
-    } finally {
-      rmSync(outsideDir, { recursive: true, force: true });
-    }
   });
 });
 
@@ -144,7 +133,7 @@ describe('resources', () => {
     for (const uri of uris) {
       const { contents } = await client.readResource({ uri });
       expect(contents, uri).toHaveLength(1);
-      expect(contents[0], uri).toMatchObject({ uri, text: expect.any(String) });
+      expect(contents[0], uri).toMatchObject({ uri, text: expect.stringMatching(/\S/) });
     }
   }, READ_ALL_TIMEOUT_MS);
 });

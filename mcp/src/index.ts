@@ -7,8 +7,9 @@
  *   - プロンプトは公開していない
  * ツールの追加: addTool(name, description, schemaDef, impl) を呼ぶ。引数には .describe() で説明を付ける
  * エラー: 不正な引数と impl の例外は、SDK が isError: true の結果に変換する
- * セキュリティ: extract_section が読むのは REPO_ROOT 配下の Markdown だけ（isRepoMarkdown）
- * 索引は起動時に 1 回だけ作る。文書の変更を反映するには再起動が必要
+ * セキュリティ: extract_section が読むのは、リンクをたどった先が REPO_ROOT 配下にある Markdown だけ（resolveRepoMarkdown）
+ * 一覧、検索索引、用語集、spec は起動時に 1 回だけ作る。文書の変更を反映するには再起動が必要
+ * （extract_section と Markdown の resources/read は、呼ばれるたびにファイルを読む）
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -19,6 +20,7 @@ import url from 'url';
 import { EXCERPT_PADDING_CHARS, SPEC_STATUS, SpecStatus } from './constants.js';
 import { SectionIndexEntry, SpecIndexResult, SpecRecordMeta, Glossary } from './types.js';
 import { splitSections, parseFrontMatter, buildGlossary } from './utils.js';
+import { resolveRepoMarkdown, toRepoPath } from './repo-path.js';
 
 // ---------- Paths ----------
 const __filename = url.fileURLToPath(import.meta.url);
@@ -42,19 +44,13 @@ const listMarkdown = (dir: string): string[] => {
   return out;
 };
 
-/** REPO_ROOT 配下の Markdown だけを許す。extract_section から .env などを読ませないための境界。 */
-const isRepoMarkdown = (abs: string): boolean => {
-  const rel = path.relative(REPO_ROOT, abs);
-  return !rel.startsWith('..') && !path.isAbsolute(rel) && rel.toLowerCase().endsWith('.md');
-};
-
 // ---------- Markdown section splitting ----------
 // splitSections is imported from ./utils.js
 
 // ---------- Build indexes ----------
 const MD_FILES = [path.join(REPO_ROOT, 'README.md'), path.join(REPO_ROOT, 'ai_spec_driven_development.md'), ...listMarkdown(DOCS_ROOT), ...listMarkdown(DOCS_TEMPLATE_ROOT)].filter(f => fs.existsSync(f));
 const buildSearchIndex = (files: string[]): SectionIndexEntry[] => files.flatMap(f => {
-  const rel = path.relative(REPO_ROOT, f);
+  const rel = toRepoPath(REPO_ROOT, f);
   const text = readFileSafe(f);
   const sections = splitSections(text);
   if (!sections.length) return [{ file: rel, title: path.basename(f), content: text }];
@@ -72,7 +68,7 @@ const buildSpecIndex = (): SpecIndexResult => {
   const specs: SpecRecordMeta[] = []; const errors: SpecIndexResult['errors'] = [];
   for (const f of files) {
     const { meta, body } = parseFrontMatter(readFileSafe(f));
-    const rel = path.relative(REPO_ROOT, f);
+    const rel = toRepoPath(REPO_ROOT, f);
     const spec: SpecRecordMeta = { ...(meta as Record<string, unknown>), file: rel, body };
     const errs: string[] = [];
     const status = typeof spec.status === 'string' ? spec.status : undefined;
@@ -97,7 +93,7 @@ let GLOSSARY: Glossary = fs.existsSync(GLOSSARY_PATH) ? buildGlossary(readFileSa
 // ---------- Resource + Tool registries ----------
 interface ResourceEntry { id: string; uri: string; mimeType: string; description: string; }
 const RESOURCES: ResourceEntry[] = [
-  ...MD_FILES.map(f => ({ id: path.relative(REPO_ROOT, f), uri: url.pathToFileURL(f).href, mimeType: 'text/markdown', description: 'Project documentation markdown' })),
+  ...MD_FILES.map(f => ({ id: toRepoPath(REPO_ROOT, f), uri: url.pathToFileURL(f).href, mimeType: 'text/markdown', description: 'Project documentation markdown' })),
   { id: 'virtual/search-index', uri: 'mcp://ai-spec-driven-development/search-index', mimeType: 'application/json', description: 'In-memory search index' },
   { id: 'virtual/spec-index', uri: 'mcp://ai-spec-driven-development/spec-index', mimeType: 'application/json', description: 'Specification metadata index' }
 ];
@@ -130,9 +126,9 @@ addTool('extract_section', 'Extract a level-2 markdown heading section.', {
   file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
   heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
-  const abs = path.join(REPO_ROOT, String(file));
-  if (!isRepoMarkdown(abs) || !fs.existsSync(abs)) throw new Error('File not found');
-  const sections = splitSections(readFileSafe(abs));
+  const abs = resolveRepoMarkdown(REPO_ROOT, String(file));
+  if (!abs) throw new Error('File not found');
+  const sections = splitSections(fs.readFileSync(abs, 'utf-8'));
   const found = sections.find(s => s.title.trim() === String(heading).trim());
   return found ? { title: found.title, content: found.content } : null;
 });
@@ -143,7 +139,7 @@ addTool('glossary_lookup', 'Lookup a glossary term (case-insensitive).', { term:
 });
 
 addTool('list_docs', 'List documentation markdown file paths.', { prefix: z.string().optional().describe('Path prefix filter, e.g. docs-template/02-design/') }, async ({ prefix }) => {
-  const rels = MD_FILES.map(f => path.relative(REPO_ROOT, f));
+  const rels = MD_FILES.map(f => toRepoPath(REPO_ROOT, f));
   return prefix ? rels.filter(r => r.startsWith(String(prefix))) : rels;
 });
 

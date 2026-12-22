@@ -35,7 +35,7 @@ npm install
 
 ```bash
 npm run check
-# または
+# ビルド済みなら、次でも確かめられます
 node dist/index.js --check
 ```
 
@@ -51,7 +51,7 @@ node dist/index.js --check
 
 ```bash
 npm start
-# または
+# ビルド済みなら
 node dist/index.js
 ```
 
@@ -116,6 +116,6 @@ Each tool returns its full result as JSON text. Invalid arguments and failures c
 ## Notes
 
 - Glossary is parsed from `docs-template/06-reference/GLOSSARY.md` if present.
-- Section extraction matches exact level-2 headings (`## Heading`), and reads only Markdown files inside this repository.
+- Section extraction matches exact level-2 headings (`## Heading`), and reads only Markdown files inside this repository (symbolic links are resolved first).
 - Specs are read from `docs/specs/`.
 - Search is a basic keyword match with simple scoring.
