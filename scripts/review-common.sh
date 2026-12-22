@@ -319,8 +319,10 @@ display_results() {
 #
 # 「Verdict:」の直後の最初の語だけで決める。行全体から PASS を探すと
 # 「FAIL (cannot PASS)」や「FAIL - password is hardcoded」まで合格になるため（Issue #646）。
-# PASS にするのは、出力中のすべての「Verdict:」が PASS と読めたときだけ。
-# 「PASS or FAIL」「NOT PASS」「<verdict>」のように読めないものや、PASS と FAIL の混在は ERROR にする。
+# PASS にするのは、出力中のすべての「Verdict:」が次の形のときだけ。
+#   PASS の後ろが、行末・記号で始まる注記・「with ...」（プロンプトが「PASS with a note」と書いているため）で、
+#   注記に FAIL / FAILED の語が無い（「0 failed」「no failed」は除く）
+# 「PASS or FAIL」「NOT PASS」「PASS不可」「<verdict>」のようにこの形でないものや、PASS と FAIL の混在は ERROR にする。
 # LC_ALL=C は、出力に不正なバイトが混じっても awk が止まらないようにするため。
 _read_verdict() {
     LC_ALL=C awk '
@@ -330,10 +332,15 @@ _read_verdict() {
                 rest = substr(rest, RSTART + RLENGTH)
                 sub(/^[ \t*_`<[(]+/, "", rest)
 
-                if (rest ~ /^fail(ed)?([^a-z0-9]|$)/) fail = 1
-                else if (rest ~ /[^a-z0-9]fail([^a-z0-9]|$)/) unclear = 1
-                else if (rest ~ /^pass(ed)?([^a-z0-9]|$)/) pass = 1
-                else unclear = 1
+                if (rest ~ /^fail(ed)?([^a-z0-9]|$)/) {
+                    fail = 1
+                } else if (rest ~ /^pass(ed)?[]*_`>)]*[ \t\r]*($|[-(:;,.]|with |（|：|、|。|—|–|✅)/) {
+                    gsub(/[^a-z0-9](0|no) failed/, " ", rest)
+                    if (rest ~ /[^a-z0-9]fail(ed)?([^a-z0-9]|$)/) unclear = 1
+                    else pass = 1
+                } else {
+                    unclear = 1
+                }
             }
         }
         END {
