@@ -32,10 +32,10 @@ if [ "$SKIP_CLAUDE_REVIEW" = "1" ]; then
     exit 0
 fi
 
-# Skip when running inside Claude Code session (use /pr-review-toolkit instead)
+# Skip when running inside Claude Code session (use /code-review instead)
 if [ -n "${CLAUDECODE:-}" ]; then
     echo -e "${YELLOW}Skipping CLI review (Claude Code session detected)${NC}"
-    echo -e "${YELLOW}Use /pr-review-toolkit:review-pr for in-session review.${NC}"
+    echo -e "${YELLOW}Use /code-review for in-session review.${NC}"
     exit 0
 fi
 

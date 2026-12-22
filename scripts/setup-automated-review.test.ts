@@ -32,26 +32,44 @@ const COPIED_SCRIPTS = [
   "gemini-review.sh",
   "cursor-review.sh",
 ];
-const REVIEWER_COUNT = 5;
+/** レビュワー 5 種のプロンプトの、役割を書いた部分（並びは名前順） */
+const REVIEWER_ROLES = [
+  "code comment quality analyst",
+  "code quality reviewer",
+  "silent failure detection specialist",
+  "test coverage analyst",
+  "type/interface design analyst",
+];
 /** 子プロセス 1 回あたりの上限（ミリ秒） */
 const CHILD_TIMEOUT_MS = 60_000;
+/** setUp の上限（ミリ秒）。hook の既定の 10 秒では、負荷が高いときに落ちうる（理由は vitest.config.ts を参照） */
+const SETUP_TIMEOUT_MS = 120_000;
+
+/** yq の場所。output_dir の設定を読むテストだけが使う（toolkit も設定を yq で読む） */
+const YQ = spawnSync(TOOLS.bash, ["-c", "command -v yq"], { encoding: "utf8" }).stdout.trim();
 
 const REPORT = ".review-results/integrated-report.md";
 const BLOCK_MARKER = "<!-- CRITICAL_BLOCK -->";
 
-/** $REPORT_BODY があれば統合レポートを書き、$CODEX_EXIT で終わる。無ければ、省略されたときと同じく何も書かずに 0 で終わる */
+/**
+ * $REPORT_BODY があれば統合レポートを書き、$CODEX_EXIT で終わる。無ければ、省略されたときと同じく何も書かずに 0 で終わる。
+ * $SAME_TIME_AS があれば、レポートの更新時刻をそのファイルにそろえる
+ */
 const STUB_CODEX_REVIEW = `#!/bin/bash
 echo "codex-review $*" >> "$CALL_LOG"
 if [ -n "\${REPORT_BODY:-}" ]; then
-  mkdir -p .review-results
-  printf '%s\\n' "$REPORT_BODY" > ${REPORT}
+  report="\${REPORT_PATH:-${REPORT}}"
+  mkdir -p "\${report%/*}"
+  printf '%s\\n' "$REPORT_BODY" > "$report"
+  if [ -n "\${SAME_TIME_AS:-}" ]; then touch -r "$SAME_TIME_AS" "$report"; fi
 fi
 exit "\${CODEX_EXIT:-0}"
 `;
 
 const STUB_CLAUDE = `#!/bin/bash
 cat > /dev/null
-echo "claude" >> "$CALL_LOG"
+role="\${2#*You are a }"
+echo "\${role%%.*}" >> "$CALL_LOG"
 echo "### Verdict: $VERDICT"
 `;
 
@@ -77,6 +95,7 @@ function run(command: string, args: string[], env: Record<string, string> = {}) 
         CLAUDECODE: undefined,
         SKIP_CLAUDE_REVIEW: undefined,
         SKIP_AI_REVIEW: undefined,
+        MULTI_AGENT_CONFIG: undefined,
         REVIEW_BASE_BRANCH: "develop",
         CALL_LOG: shellPath(join(stubDir, "calls.log")),
         ...env,
@@ -144,12 +163,12 @@ describe("pre-commit hook: codex だけがある環境（Issue #657）", () => {
   const CRITICAL = `# Report\n\n${BLOCK_MARKER}\nCritical issues detected (code-review).`;
   const NO_CRITICAL = "# Report\n\n- verdict: severity=warning failure_scenario=yes confidence=95";
 
-  beforeEach(() => setUp("codex"));
+  beforeEach(() => setUp("codex"), SETUP_TIMEOUT_MS);
 
   it("Critical の印があればコミットを止め、直すと通る", () => {
     const blocked = commit({ REPORT_BODY: CRITICAL });
     expect(blocked.committed).toBe(false);
-    expect(blocked.output).toContain(`Critical issues found. See ${REPORT}`);
+    expect(blocked.output).toContain(`Critical issues found, or the result could not be judged. See ${REPORT}`);
     expect(blocked.output).toContain("Commit blocked by AI code review.");
     expect(takeCalls()).toEqual(["codex-review --staged"]);
 
@@ -174,6 +193,25 @@ describe("pre-commit hook: codex だけがある環境（Issue #657）", () => {
     expect(readFileSync(join(dir, REPORT), "utf8")).toContain(BLOCK_MARKER);
     expect(skipped.committed, skipped.output).toBe(true);
     expect(skipped.output).toContain("not checked for critical issues");
+  });
+
+  it("レポートの更新時刻が開始の目印と同じでも、今回のものとして判定する", () => {
+    const started = shellPath(join(stubDir, "started"));
+    writeExecutable(join(stubDir, "mktemp"), `#!/bin/sh\n: > "${started}"\necho "${started}"\n`);
+    expect(commit({ REPORT_BODY: CRITICAL, SAME_TIME_AS: started }).committed).toBe(false);
+  });
+
+  it.skipIf(!YQ).each([
+    ["version 2.0", 'version: "2.0"\noutput_dir: "unused"\ntasks:\n  review:\n    output_dir: "out/review"\n'],
+    ["version の無い旧形式", 'output_dir: "out/review"\n'],
+  ])("toolkit の設定で出力先を変えていても判定する（%s）", (_name, config) => {
+    writeExecutable(join(stubDir, "yq"), `#!/bin/sh\nexec "${YQ}" "$@"\n`);
+    writeFileSync(join(dir, ".claude", "agent-config.yaml"), config);
+    const REPORT_PATH = "out/review/integrated-report.md";
+    const blocked = commit({ REPORT_BODY: CRITICAL, REPORT_PATH });
+    expect(blocked.committed).toBe(false);
+    expect(blocked.output).toContain(`See ${REPORT_PATH}`);
+    expect(commit({ REPORT_BODY: NO_CRITICAL, REPORT_PATH }).committed).toBe(true);
   });
 
   it("レビューが失敗したときは、レポートに印が無くても止める", () => {
@@ -202,7 +240,7 @@ describe("Claude Code のセッション内（Issue #657）", () => {
     return block[1];
   }
 
-  beforeEach(() => setUp("claude"));
+  beforeEach(() => setUp("claude"), SETUP_TIMEOUT_MS);
 
   it("/code-review の手順書のコマンドは、5 種のレビュワーを実行して判定を返す", () => {
     const pass = commit({ ...IN_SESSION, VERDICT: "PASS" });
@@ -212,7 +250,7 @@ describe("Claude Code のセッション内（Issue #657）", () => {
     const rejected = run(TOOLS.bash, ["-c", reviewCommand()], { ...IN_SESSION, VERDICT: "FAIL" });
     expect(rejected.status).toBe(1);
     expect(rejected.output).toContain("Overall: REJECTED");
-    expect(takeCalls()).toHaveLength(REVIEWER_COUNT);
+    expect(takeCalls().sort()).toEqual(REVIEWER_ROLES);
 
     const approved = run(TOOLS.bash, ["-c", reviewCommand()], { ...IN_SESSION, VERDICT: "PASS" });
     expect(approved.status).toBe(0);
@@ -227,6 +265,6 @@ describe("Claude Code のセッション内（Issue #657）", () => {
     const outside = commit({ VERDICT: "FAIL" });
     expect(outside.committed).toBe(false);
     expect(outside.output).toContain("Commit blocked by AI code review.");
-    expect(takeCalls()).toHaveLength(REVIEWER_COUNT);
+    expect(takeCalls().sort()).toEqual(REVIEWER_ROLES);
   });
 });

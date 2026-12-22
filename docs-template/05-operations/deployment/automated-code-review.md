@@ -194,7 +194,7 @@ SKIP_CLAUDE_REVIEW=1 git commit -m "chore: 設定ファイルの更新"
 
 次の場合は、判定のしかたが変わります:
 
-- **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。コミットをブロックするのは、Critical の指摘があるときと、レビューが完走しなかったときです。Important に当たる Warning ではブロックしません。テスト観点（`test-analysis`）など、ff-dev-toolkit がブロックの対象から外している観点だけの Critical でもブロックしません。指摘は `.review-results/integrated-report.md` に出力されます
+- **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。コミットをブロックするのは、Critical の指摘があるとき、レビューの結果を判定しきれなかったとき、レビューが完走しなかったときです。Important に当たる Warning ではブロックしません。テスト観点（`test-analysis`）など、ff-dev-toolkit がブロックの対象から外している観点だけの Critical でもブロックしません。指摘は `.review-results/integrated-report.md` に出力されます（ff-dev-toolkit の設定で出力先を変えたときは、その場所）
 - **Claude Code のセッション内での `git commit`**: `scripts/claude-review.sh` がレビューを省略し、コミットを通します。`npm run code-review` も省略されます。セッション内でレビューするには `/code-review` を使います
 - **`claude`・`codex`・`gemini`・`cursor-agent` のどれも無い環境**: 警告を表示し、コミットを通します
 

@@ -307,22 +307,37 @@ CLI_ENTRIES="claude:claude-review.sh codex:codex-review.sh gemini:gemini-review.
 
 # codex-review.sh（ff-dev-toolkit へ委譲）は、レビューが完走すると Critical があっても 0 を返す。
 # そこで、toolkit が統合レポートに付ける印を見て、Critical があれば失敗にする。
-CODEX_REPORT=".review-results/integrated-report.md"
+
+# 統合レポートのパス。出力先は toolkit の設定で変えられるので、同じ設定ファイルの同じキーを読む。
+# yq や設定ファイルが無ければ、toolkit と同じく既定の出力先になる。
+codex_report_path() {
+    config="${MULTI_AGENT_CONFIG:-$PROJECT_ROOT/.claude/agent-config.yaml}"
+    key=".output_dir"
+    if [ "$(yq -r '.version' "$config" 2>/dev/null)" = "2.0" ]; then
+        key=".tasks.review.output_dir"
+    fi
+    output_dir="$(yq -r "$key // \"\"" "$config" 2>/dev/null)" || output_dir=""
+    echo "${output_dir:-.review-results}/integrated-report.md"
+}
 
 check_codex_report() {
+    codex_report="$(codex_report_path)"
+
     # レビューが省略されたときも 0 が返り、前回のレポートが残る。今回書かれたものだけを判定する。
-    if [ -z "$(find "$PROJECT_ROOT/$CODEX_REPORT" -newer "$1" 2>/dev/null)" ]; then
-        echo "Codex review wrote no new report to $CODEX_REPORT - not checked for critical issues"
+    # 開始の目印と更新時刻が同じなら、今回のものとみなして判定する。
+    if [ ! -e "$PROJECT_ROOT/$codex_report" ] || [ -n "$(find "$1" -newer "$PROJECT_ROOT/$codex_report")" ]; then
+        echo "Codex review wrote no new report to $codex_report - not checked for critical issues"
         return 0
     fi
 
     # 指摘の本文が印を引用することもあるので、行の全文一致で探す。
+    # toolkit は、判定できない結果にも同じ印を付ける。
     marker_status=0
-    grep -qxF -e '<!-- CRITICAL_BLOCK -->' "$PROJECT_ROOT/$CODEX_REPORT" || marker_status=$?
+    grep -qxF -e '<!-- CRITICAL_BLOCK -->' "$PROJECT_ROOT/$codex_report" || marker_status=$?
     case "$marker_status" in
-        0) echo "Critical issues found. See $CODEX_REPORT" ;;
+        0) echo "Critical issues found, or the result could not be judged. See $codex_report" ;;
         1) return 0 ;;
-        *) echo "Could not read $CODEX_REPORT" ;;
+        *) echo "Could not read $codex_report" ;;
     esac
     return 1
 }
@@ -392,7 +407,7 @@ CLAUDECODE= bash scripts/claude-review.sh --branch
 ```
 
 - Keep the `CLAUDECODE=` prefix. Without it, the script detects the Claude Code session, skips the review, and still exits 0.
-- Each reviewer can take up to 10 minutes. Run the command in the background, or raise the Bash timeout to 600000 ms.
+- Run the command in the background. Each reviewer can take up to 10 minutes, which is also the longest Bash timeout (600000 ms), so a foreground run can be cut off before the results table is printed.
 
 This executes 5 specialized reviewers in parallel:
 - **code-reviewer**: Security, bugs, logic errors, resource leaks
@@ -414,7 +429,7 @@ Review the output table and detailed findings:
 Based on results:
 - If all PASS: Confirm ready to commit/create PR
 - If any FAIL: List specific fixes needed with file:line references
-- If TIMEOUT/ERROR: Suggest re-running with `REVIEW_TIMEOUT_SEC=900`
+- If TIMEOUT/ERROR: Suggest re-running with `CLAUDECODE= REVIEW_TIMEOUT_SEC=900 bash scripts/claude-review.sh --branch`
 
 ### Alternative CLI Options
 
