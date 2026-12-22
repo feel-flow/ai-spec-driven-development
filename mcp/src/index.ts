@@ -113,7 +113,7 @@ const addTool = (name: string, description: string, schemaDef: Record<string, z.
   tools.push({ name, description, schema: z.object(schemaDef), impl });
 };
 
-addTool('search', 'Search the documentation (README.md, ai_spec_driven_development.md, docs/ and docs-template/) section by section, split at level-2 headings. The query is matched as one substring and is not split into words, so pass a short term rather than a sentence. Returns { file, title, score, excerpt } per section, title matches first, or an empty list. The excerpt is only the text around the first match in the body, and is empty when only the title matches: pass the file and title to extract_section to read more. When the title is the file name, the match is in the text before the first level-2 heading: read it with an empty heading.', {
+addTool('search', 'Search the documentation (README.md, ai_spec_driven_development.md, docs/ and docs-template/) section by section, split at level-2 headings. The query is matched as one substring and is not split into words, so pass a short term rather than a sentence. Returns { file, title, score, excerpt } per section, title matches first, or an empty list. The excerpt is only the text around the first match in the body, and is empty when only the title matches: pass the file and title to extract_section to read more. A title equal to the file name stands for the text before the first level-2 heading, and the file name alone can match: read that text with an empty heading.', {
   query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
   limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
@@ -129,7 +129,7 @@ addTool('search', 'Search the documentation (README.md, ai_spec_driven_developme
   }).filter(Boolean).sort((a, b) => (b!.score - a!.score)).slice(0, lim);
 });
 
-addTool('extract_section', 'Return one level-2 section of a markdown file, including its deeper headings. Take the file path from search or list_docs. The heading must match in full and is case-sensitive; an empty heading returns the text before the first level-2 heading. When several sections share a heading, only the first is returned. Returns { title, content }, or null when no heading matches. Fails when the file does not exist in this repository or is not markdown. A line starting with "## " inside a code block also ends the section, so the content can stop early. Level-3 and deeper headings cannot be requested on their own.', {
+addTool('extract_section', 'Return one level-2 section of a markdown file, including its deeper headings. Take the file path from search or list_docs. The heading must match in full and is case-sensitive; an empty heading returns the text before the first level-2 heading, or null when the file starts with that heading. When several sections share a heading, only the first is returned. Returns { title, content }, or null when no heading matches. Fails when the file does not exist in this repository or is not markdown. A line starting with "## " inside a code block also ends the section, so the content can stop early. Level-3 and deeper headings cannot be requested on their own.', {
   file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
   heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
