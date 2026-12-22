@@ -398,19 +398,28 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
 #!/bin/bash
 # .claude/hooks/check-branch-status.sh
 
-current_branch=$(git branch --show-current)
 main_branch="develop"
+ls_remote_no_match=2 # git ls-remote --exit-code が「一致する ref がない」ときに返す値
 
-# マージ済みブランチかチェック
-if [ "$current_branch" != "$main_branch" ]; then
-  merged=$(git branch --merged $main_branch | grep "^[* ]*$current_branch$")
+# detached HEAD と main_branch では何もしない
+current_branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+[ "$current_branch" = "$main_branch" ] && exit 0
 
-  if [ -n "$merged" ]; then
-    echo "⚠️ Warning: Current branch '$current_branch' has been merged to $main_branch"
-    echo "Consider switching to $main_branch: git checkout $main_branch && git pull"
-  fi
+# upstream が同じ名前のリモートブランチを指すとき（git push -u した後）だけ調べる
+[ "$(git config "branch.$current_branch.merge")" = "refs/heads/$current_branch" ] || exit 0
+remote=$(git config "branch.$current_branch.remote")
+
+# push したブランチがリモートから消えていれば、マージ済みの可能性がある
+git ls-remote --exit-code --heads "$remote" "refs/heads/$current_branch" >/dev/null 2>&1
+if [ $? -eq "$ls_remote_no_match" ]; then
+  echo "⚠️ Warning: Current branch '$current_branch' no longer exists on $remote (its PR may have been merged)"
+  echo "Consider switching to $main_branch: git checkout $main_branch && git pull"
 fi
+
+exit 0
 ```
+
+`git branch --merged` は判定に使いません。コミットの無い新しいブランチを「マージ済み」と扱い、Squash merge されたブランチは見つけられないためです。
 
 **利点**:
 
