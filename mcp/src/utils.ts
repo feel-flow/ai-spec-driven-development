@@ -2,47 +2,54 @@
  * Pure utility functions for the MCP server.
  * Extracted for testability — no side effects, no file I/O.
  */
-import { MAX_FENCE_INDENT, MIN_FENCE_LENGTH } from './constants.js';
+import { MAX_BLOCK_INDENT, MAX_LIST_NUMBER_DIGITS, MIN_FENCE_LENGTH } from './constants.js';
 import { SectionIndexEntry, Glossary } from './types.js';
 
-/** コードブロックの開始・終了の行。1: 行頭の空白とリスト記号、2: ブロックの記号、3: 残り */
-const FENCE_LINE = new RegExp(
-  `^( {0,${MAX_FENCE_INDENT}}(?:(?:[-*+]|\\d{1,9}[.)]) +)*)(\`{${MIN_FENCE_LENGTH},}|~{${MIN_FENCE_LENGTH},})(.*)$`
-);
+/** コードブロックの開始・終了の行。1: 記号、2: 残り */
+const FENCE_LINE = new RegExp(`^ {0,${MAX_BLOCK_INDENT}}(\`{${MIN_FENCE_LENGTH},}|~{${MIN_FENCE_LENGTH},})(.*)$`);
 
-/** 開いているコードブロック。itemIndent は、リスト記号と同じ行で始まったときの項目の字下げ（文字）。それ以外は 0 */
-interface OpenFence { marker: string; itemIndent: number }
+/** リスト項目の開始行。一致した長さが、項目の本文が始まる桁になる */
+const LIST_ITEM = new RegExp(`^ {0,${MAX_BLOCK_INDENT}}(?:[-*+]|\\d{1,${MAX_LIST_NUMBER_DIGITS}}[.)])(?: +|$)`);
 
 /**
- * 1 行読んだ後に開いているコードブロックを返す。ブロックの外なら null。
- * 引用は追わない。リストは、記号と同じ行で始まるブロックだけを追い、項目が終わればブロックも閉じる。
- * それ以外の閉じ忘れは、文書の末尾までブロックの中とみなす。
+ * レベル 2 の見出しの行番号を返す。コードブロックの中の「## 」は含めない。
+ * 行頭の「## 」はリスト項目を必ず終わらせるので、項目の中は読み飛ばし、項目の外のコードブロックだけを追う。
+ * 次のどれかの直後に、空白 2〜3 個で字下げしたコードブロックが続くと、見出しを落とすことがある:
+ * 空白入りの区切り線（`* * *`）、段落のすぐ下の `-` だけの行（どちらもリスト項目とみなす）、
+ * 字下げせずに続けたリスト項目の段落（項目の終わりとみなす）。
  */
-const nextFence = (open: OpenFence | null, line: string): OpenFence | null => {
-  const m = line.match(FENCE_LINE);
-  const itemEnded = open !== null && line.trim() !== '' && line.search(/\S/) < open.itemIndent;
-  if (open && !itemEnded) {
-    const closes = m && !m[1].trim() && m[2][0] === open.marker[0] && m[2].length >= open.marker.length && !m[3].trim();
-    return closes ? null : open;
-  }
-  // ` の開始行には、後ろに ` を書けない（```x``` は文中のコード）
-  if (!m || (m[2][0] === '`' && m[3].includes('`'))) return null;
-  return { marker: m[2], itemIndent: m[1].trim() ? m[1].length : 0 };
+const findHeadingLines = (lines: string[]): Set<number> => {
+  const headings = new Set<number>();
+  let fence: string | null = null; // 開いているコードブロックの開始記号
+  let itemIndent = 0; // 読み飛ばしているリスト項目の本文が始まる桁。項目の外なら 0
+  lines.forEach((line, i) => {
+    const [, marker = '', rest = ''] = line.match(FENCE_LINE) ?? [];
+    if (fence) {
+      if (marker[0] === fence[0] && marker.length >= fence.length && !rest.trim()) fence = null;
+      return;
+    }
+    if (itemIndent && (!line.trim() || line.search(/\S/) >= itemIndent)) return;
+    itemIndent = line.match(LIST_ITEM)?.[0].length ?? 0;
+    if (itemIndent) return;
+    // ` の開始行には、後ろに ` を書けない（```x``` は文中のコード）
+    if (marker && !(marker[0] === '`' && rest.includes('`'))) fence = marker;
+    else if (line.startsWith('## ')) headings.add(i);
+  });
+  return headings;
 };
 
 /** Markdown をレベル 2 の見出しで分ける。コードブロックの中の行は見出しとみなさない。 */
 export const splitSections = (markdown: string): SectionIndexEntry[] => {
   const lines = markdown.split(/\r?\n/);
+  const headings = findHeadingLines(lines);
   const sections: SectionIndexEntry[] = [];
   let current: { title: string; buf: string[] } = { title: '', buf: [] };
-  let fence: OpenFence | null = null;
-  for (const line of lines) {
-    fence = nextFence(fence, line);
-    if (!fence && line.startsWith('## ')) {
+  lines.forEach((line, i) => {
+    if (headings.has(i)) {
       if (current.title || current.buf.length) sections.push({ file: '', title: current.title, content: current.buf.join('\n') });
       current = { title: line.slice(3).trim(), buf: [] };
     } else current.buf.push(line);
-  }
+  });
   if (current.title || current.buf.length) sections.push({ file: '', title: current.title, content: current.buf.join('\n') });
   return sections;
 };

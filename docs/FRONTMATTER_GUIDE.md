@@ -309,13 +309,13 @@ metrics:
 
 #### 5.4.3 frontmatter 開始は **ファイル冒頭**
 
-最初の行が `---` でないとパーサーは frontmatter として認識しない（[validate-docs.mjs:77](../scripts/validate-docs.mjs)、[utils.ts の `parseFrontMatter`](../mcp/src/utils.ts)）。
+最初の行が `---` でないとパーサーは frontmatter として認識しない（[validate-docs.mjs](../scripts/validate-docs.mjs) と [utils.ts](../mcp/src/utils.ts) の `parseFrontMatter`）。
 
 挙動差:
 
 - **BOM (U+FEFF)**: 3 実装すべてで失敗する（`trim()` も `startsWith()` も BOM は除去しない）。
 - **先頭空行**: 3 実装すべてで失敗する（空文字列 `!== '---'`）。
-- **先頭行内の前後 whitespace（半角空白/タブ）**: `validate-docs.mjs:77` は `lines[0].trim()` で許容、`utils.ts` は `raw.startsWith('---')` で **不許容**。
+- **先頭行内の前後 whitespace（半角空白/タブ）**: `validate-docs.mjs` は `lines[0].trim()` で許容、`utils.ts` は `raw.startsWith('---')` で **不許容**。
 
 → エディタ設定で BOM を出さないよう注意。1 行目に `---` を直書きするのが安全。
 
@@ -494,7 +494,8 @@ frontmatter 管理（編集・検証・索引化）は Node スクリプトと�
 #### 変更
 
 - §5.4.2: `mcp/src/utils.ts` が複数行の文字列を読むようになったのに合わせて、対応表の行を書き直した。`>` と `|-` の行も加えた（[Issue #645](https://github.com/feel-flow/ai-spec-driven-development/issues/645)）
-- §5.4.3: ずれやすい `utils.ts` の行番号参照を、関数名の参照に置き換えた
+- §5.4.2: 字下げの数の指定（`>2` など）は 3 実装とも非対応であることを加えた
+- §5.4.3: ずれていた `validate-docs.mjs` と `utils.ts` の行番号参照を、関数名の参照に置き換えた
 
 ### [1.9.0] - 2026-12-22
 
