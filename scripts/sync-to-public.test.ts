@@ -67,7 +67,7 @@ const fm = (visibility?: string) =>
   `---\ntitle: t\nversion: 1.0.0\n${visibility ? `visibility: ${visibility}\n` : ""}---\n\n# body\n`;
 
 describe("sync-to-public: 同期対象の選別（fail-safe）", () => {
-  it("公開側で所有する2.0文書は上書き・新規同期・凍結報告をせず、通常同期を続ける", () => {
+  it("公開側が正本の限定リストの文書は上書き・新規同期・凍結報告をせず、通常同期を続ける", () => {
     const owned: string[] = JSON.parse(readFileSync(join(REPO_ROOT, "scripts/public-owned-docs.json"), "utf8"));
     const source = makeSource({ ...Object.fromEntries(owned.map((file) => [file, fm("public")])), "docs/OTHER.md": fm("public") });
     const existing = owned.slice(1);
