@@ -129,7 +129,7 @@ addTool('search', 'Search the documentation (README.md, ai_spec_driven_developme
   }).filter(Boolean).sort((a, b) => (b!.score - a!.score)).slice(0, lim);
 });
 
-addTool('extract_section', 'Return one level-2 section of a markdown file, including its deeper headings. Take the file path from search or list_docs. The heading must match in full and is case-sensitive; an empty heading returns the text before the first level-2 heading, or null when the file starts with that heading. When several sections share a heading, only the first is returned. Returns { title, content }, or null when no heading matches. Fails when the file does not exist in this repository or is not markdown. A line starting with "## " inside a code block also ends the section, so the content can stop early. Level-3 and deeper headings cannot be requested on their own.', {
+addTool('extract_section', 'Return one level-2 section of a markdown file, including its deeper headings. Take the file path from search or list_docs. The heading must match in full and is case-sensitive; an empty heading returns the text before the first level-2 heading, or null when the file starts with that heading. When several sections share a heading, only the first is returned. Returns { title, content }, or null when no heading matches. Fails when the file does not exist in this repository or is not markdown. Level-3 and deeper headings cannot be requested on their own.', {
   file: z.string().describe('Repository-relative markdown path, e.g. docs-template/MASTER.md'),
   heading: z.string().describe("Exact heading text after '## '")
 }, async ({ file, heading }) => {
@@ -153,7 +153,7 @@ addTool('spec_lookup', 'Return one specification from docs/specs by its front ma
   if (!s) return null; const { body, ...meta } = s; return { meta, body };
 });
 
-addTool('spec_search', 'Find specifications in docs/specs by title, tags or a one-line summary. The query is matched as one substring. The body and summaries written over several lines are not searched: when nothing matches, try search as well. Returns { specId, title, status, score } per match, or an empty list. Use spec_lookup to read the body.', {
+addTool('spec_search', 'Find specifications in docs/specs by title, tags or summary. The query is matched as one substring. The body is not searched: when nothing matches, try search as well. Returns { specId, title, status, score } per match, or an empty list. Use spec_lookup to read the body.', {
   query: z.string().min(1).describe('Search keyword (case-insensitive substring)'),
   limit: z.number().int().min(1).max(20).default(5).describe('Max results')
 }, async ({ query, limit }) => {
