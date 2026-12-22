@@ -5,6 +5,8 @@
 > 参照リンクが切れていた場合はこのディレクトリを ID で grep して探す。
 >
 > **保全本文内の相対リンクは live 基準**: 各エントリ本文は原文を verbatim 保全しているため、本文中のリンクは live の PLAYBOOK.md（`docs-template/08-knowledge/` 直下）を基準に書かれている。`#ace-xxx` だけのリンクは `../../PLAYBOOK.md#ace-xxx`（リンク先自体がアーカイブ済みならこのディレクトリを ID で grep する）、`./` や `../` で始まるリンクは `docs-template/08-knowledge/` からの相対パスに読み替えること。このディレクトリから直接辿ると (a) ファイルが存在しない、(b) anchor が無い、(c) **live ではなくアーカイブ済みの複製に着地する**（リンクチェッカーには映らない）のいずれかになる。live のエントリは [PLAYBOOK.md のエントリ一覧](../../PLAYBOOK.md#エントリ一覧) から引くこと。
+>
+> **現在と異なる記述（原文は変えずに保全）**: [ACE-007](#ace-007) は「ツール名は `Task` であり `Agent` ではない」と書いているが、現在の名称は `Agent`。Claude Code 2.1.63 で `Task` から改名された（設定とエージェント定義にある既存の `Task(...)` は別名として動く。出典: [Claude Code の公式ドキュメント](https://code.claude.com/docs/en/sub-agents)）。新しく書くときは `Agent` を使う。
 
 ---
 

@@ -583,13 +583,13 @@ Claude Code の `pr-review-toolkit` では、複数のスキル（code-reviewer�
 │   └── code-simplification/SKILL.md
 scripts/
 ├── claude-review.sh                 ← Claude Code CLI レビュースクリプト
-├── codex-review.sh                  ← Codex CLI レビュースクリプト
+├── codex-review.sh                  ← Codex CLI レビュースクリプト（ff-dev-toolkit を呼び出す）
 ├── copilot-review.sh                ← Copilot CLI レビュースクリプト
 ├── gemini-review.sh                 ← Gemini CLI レビュースクリプト
 ├── cursor-review.sh                 ← Cursor CLI レビュースクリプト
-├── review-common.sh                 ← 共通レビューロジック（全CLI共通）
-├── review-prompts.sh                ← レビュープロンプト定義
-└── multi-agent.sh                   ← マルチCLIオーケストレーター
+├── review-common.sh                 ← 共通レビューロジック（codex 以外の4スクリプトで共通）
+├── review-prompts.sh                ← レビュープロンプト定義（codex 以外の4スクリプトで共通）
+└── multi-agent.sh                   ← マルチCLIオーケストレーター（上のスクリプトとは独立）
 ```
 
 #### セッション分離アーキテクチャ（推奨）
@@ -597,26 +597,26 @@ scripts/
 ```
 ユーザー → @review-router (VS Code Chat)
   │
-  ├─ run_in_terminal: bash scripts/multi-agent.sh --branch
+  ├─ run_in_terminal: 使える CLI のレビュースクリプトを実行
   │   │
-  │   ├─ claude-review.sh   (Claude Code CLI)   [独立プロセス] → 5 reviewers 並列
-  │   ├─ codex-review.sh    (Codex CLI)         [独立プロセス] → 5 reviewers 並列
-  │   ├─ copilot-review.sh  (Copilot CLI)       [独立プロセス] → 5 reviewers 並列
-  │   ├─ gemini-review.sh   (Gemini CLI)        [独立プロセス] → 5 reviewers 並列
-  │   └─ cursor-review.sh   (Cursor CLI)        [独立プロセス] → 5 reviewers 並列
+  │   ├─ claude-review.sh --branch       (Claude Code CLI) [独立プロセス] → 5 reviewers 並列
+  │   ├─ copilot-review.sh --branch      (Copilot CLI)     [独立プロセス] → 5 reviewers 並列
+  │   ├─ gemini-review.sh --branch       (Gemini CLI)      [独立プロセス] → 5 reviewers 並列
+  │   ├─ cursor-review.sh --branch       (Cursor CLI)      [独立プロセス] → 5 reviewers 並列
+  │   └─ codex-review.sh --base develop  (Codex CLI)       [独立プロセス] → ff-dev-toolkit の既定の観点
   │   │
-  │   └─ → 各CLI の統合レポート（PASS/FAIL 判定付き）
+  │   └─ → 各スクリプトの結果
   │
   └─ 統合レポートをユーザーに表示
 ```
 
-**ポイント**: 各 CLI スクリプトは独立したプロセスで実行。`review-common.sh` の共通フレームワークにより、5つの専門レビュアー（code-reviewer, silent-failure-hunter, type-design-analyzer, comment-analyzer, pr-test-analyzer）が並列実行されます。
+**ポイント**: 各 CLI スクリプトは独立したプロセスで実行。`codex-review.sh` 以外の4スクリプトは、`review-common.sh` の共通フレームワークにより、常に5つの専門レビュアー（code-reviewer, silent-failure-hunter, type-design-analyzer, comment-analyzer, pr-test-analyzer）を並列実行します。`codex-review.sh` は ff-dev-toolkit のレビューを呼び出すスクリプトで、実行する観点は ff-dev-toolkit の設定で決まります。選べる観点は `--list-reviewers`、実際に実行される観点は `--dry-run` で確認できます。
 
 #### 設計の要点
 
 1. **真のセッション分離**: 各スキルが独立した `copilot -p` プロセスで実行。コンテキスト汚染ゼロ
-2. **並列実行**: `--parallel` オプションで全スキルを同時実行可能
-3. **マルチCLI統一**: `scripts/multi-agent.sh` が5つのCLI（Claude/Codex/Copilot/Gemini/Cursor）を統一的にオーケストレーション
+2. **並列実行**: 5レビュアーのスクリプトは常に並列で実行する。`multi-agent.sh` も既定で並列実行し、`--sequential` で順次実行に切り替えられる
+3. **マルチCLI統一**: `scripts/multi-agent.sh` が5つのCLI（Claude/Codex/Copilot/Gemini/Cursor）を統一的にオーケストレーション（Copilot は従量課金のため、`--task review` では `--cli copilot-cli` を付けたときだけ実行する）
 4. **公式 Agent Skills 形式**: `.github/skills/*/SKILL.md` は Copilot CLI、Copilot coding agent、VS Code Insiders で共通利用可能
 5. **フォールバック**: Copilot CLI が利用不可の場合、従来の動的 `read_file` 読み込みにフォールバック
 
@@ -633,7 +633,9 @@ scripts/
 
 ### 6.3 スキル選択の自動化
 
-Review Routerは、変更内容に基づいて実行するスキルを自動選択します。
+Review Router が変更内容に基づいてスキルを自動選択するのは、動的 `read_file`（フォールバック）で実行する場合です。以下の表はこの場合の選択規則です。
+
+セッション分離で実行する場合、変更内容による選択はしません。`codex-review.sh` 以外の4スクリプトは常に6.2の5レビュアーすべてを実行し、Code Simplification は含みません。
 
 #### 必須スキル（常に実行）
 
@@ -644,12 +646,12 @@ Review Routerは、変更内容に基づいて実行するスキルを自動選�
 
 #### 条件付きスキル（変更内容に応じて実行）
 
-| スキル               | 実行条件                                  | 目的                                       |
-| -------------------- | ----------------------------------------- | ------------------------------------------ |
-| Test Analysis        | `*.test.ts`, `*.spec.ts` の追加・変更     | 動作カバレッジの分析、テストギャップの特定 |
-| Type Design Analysis | `interface`, `type`, `class` の追加・変更 | 型カプセル化、不変性の評価                 |
-| Comment Analysis     | JSDoc、コメント、README の変更            | コメントと実コードの整合性確認             |
-| Code Simplification  | 30行超の関数、3段以上のネスト             | 不要な複雑性の排除                         |
+| スキル               | 実行条件                                     | 目的                                       |
+| -------------------- | -------------------------------------------- | ------------------------------------------ |
+| Test Analysis        | テストファイル、またはテスト対象コードの変更 | 動作カバレッジの分析、テストギャップの特定 |
+| Type Design Analysis | `interface`, `type`, `class` の追加・変更    | 型カプセル化、不変性の評価                 |
+| Comment Analysis     | JSDoc、コメント、README の変更               | コメントと実コードの整合性確認             |
+| Code Simplification  | 30行超の関数、3段以上のネスト                | 不要な複雑性の排除                         |
 
 #### 統合レポートの判定基準
 
@@ -676,6 +678,8 @@ PR作成後、VS Code の Copilot Chat で以下を入力するだけで、Copil
 @review-router 型設計を分析して
 ```
 
+Codex CLI と ff-dev-toolkit が使える環境では、`codex-review.sh` の `--reviewers` で指定したスキルだけを実行します。それ以外の環境では、指定したスキルファイルだけを読み込んで同じセッション内で実行します。ほかの4つのスクリプトには、スキルを選ぶ引数がありません。
+
 #### 方法2: ターミナルから直接実行
 
 **個別 CLI でレビュー:**
@@ -691,22 +695,33 @@ bash scripts/cursor-review.sh --staged
 # ブランチ全体をレビュー（PR セルフレビュー用）
 bash scripts/claude-review.sh --branch
 bash scripts/copilot-review.sh --branch
+bash scripts/gemini-review.sh --branch
+bash scripts/cursor-review.sh --branch
+bash scripts/codex-review.sh --base develop   # codex は --branch ではなく --base
+
+# 特定のスキルだけを実行（codex-review.sh のみ。複数はカンマ区切り）
+bash scripts/codex-review.sh --base develop --reviewers test-analysis
 ```
+
+`codex-review.sh` 以外は、レビュアーごとに PASS/FAIL 判定を表示します。
 
 **マルチ CLI でクロスモデルレビュー:**
 
 ```bash
-# 全 CLI で並列レビュー（ブランチモード）
-bash scripts/multi-agent.sh --branch
+# 使える CLI に観点を分担させて並列レビュー（develop との差分）
+bash scripts/multi-agent.sh --task review --base develop
 
-# 特定 CLI のみ
-bash scripts/multi-agent.sh --branch --cli claude,codex
+# 使えるすべての CLI（Copilot は既定で除外）で同じ観点をレビュー（既定は code-review）
+bash scripts/multi-agent.sh --task review --base develop --mode cross-model
 
-# ステージ済み変更（pre-commit 用）
-bash scripts/multi-agent.sh --staged
+# 特定 CLI のみ（CLI ごとに --cli を繰り返す）
+bash scripts/multi-agent.sh --task review --base develop --cli claude-code --cli codex-cli
+
+# 実行せずに、CLI と観点の割り当てだけを確認
+bash scripts/multi-agent.sh --task review --base develop --dry-run
 ```
 
-各 CLI の結果は PASS/FAIL 判定付きで表示されます。
+各 CLI の結果は `.review-results/integrated-report.md` にまとめられます。`multi-agent.sh` にはステージ済み変更だけを対象にする引数がないため、pre-commit では上の個別 CLI の `--staged` を使ってください。
 
 #### 方法3: Copilot CLI のインタラクティブモード
 
@@ -774,16 +789,16 @@ chmod +x scripts/gemini-review.sh scripts/cursor-review.sh scripts/multi-agent.s
 
 AI仕様駆動開発では、Claude Code と GitHub Copilot の両方でレビュー自動化を実現しています。
 
-| 観点             | Claude Code (pr-review-toolkit) | GitHub Copilot (Review Router)           |
-| ---------------- | ------------------------------- | ---------------------------------------- |
-| アーキテクチャ   | 独立スキル型（各スキルが独立）  | ルーター + Copilot CLI セッション分離    |
-| スキル選択       | 手動（各スキルを個別呼び出し）  | 自動（スクリプトが変更内容から判定）     |
-| 呼び出し方法     | `/review` コマンド              | `@review-router` エージェント            |
-| セッション分離   | 各スキルが独立セッション        | 各 `copilot -p` が独立セッション         |
-| 統合レポート     | なし（個別出力）                | あり（1つに集約）                        |
-| 並列実行         | 不可                            | 可能（`--parallel`）                     |
-| コンテキスト効率 | 実行スキル分のみ消費            | 結果ファイルのみ読み込み（最高効率）     |
-| カスタマイズ     | スキル定義ファイルを編集        | `.github/skills/` 配下の SKILL.md を編集 |
+| 観点             | Claude Code (pr-review-toolkit) | GitHub Copilot (Review Router)                                                                   |
+| ---------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| アーキテクチャ   | 独立スキル型（各スキルが独立）  | ルーター + Copilot CLI セッション分離                                                            |
+| スキル選択       | 手動（各スキルを個別呼び出し）  | セッション分離は固定、フォールバックは変更内容から自動選択                                       |
+| 呼び出し方法     | `/review` コマンド              | `@review-router` エージェント                                                                    |
+| セッション分離   | 各スキルが独立セッション        | 各 `copilot -p` が独立セッション                                                                 |
+| 統合レポート     | なし（個別出力）                | あり（1つに集約）                                                                                |
+| 並列実行         | 不可                            | 可能（レビュースクリプトが並列で実行）                                                           |
+| コンテキスト効率 | 実行スキル分のみ消費            | 結果ファイルのみ読み込み（最高効率）                                                             |
+| カスタマイズ     | スキル定義ファイルを編集        | `scripts/review-prompts.sh`（セッション分離）か `.github/agents/skills/`（フォールバック）を編集 |
 
 **どちらを使うべきか**：
 

@@ -69,7 +69,7 @@ PR作成後、マージ前に `@review-router` エージェントを呼び出し
 @review-router このPRをレビューして
 ```
 
-`@review-router` は変更内容を分析し、以下のスキルを自動判定・実行します：
+`@review-router` は、Copilot CLI が使える場合は決まった観点をレビュースクリプトで実行します。使えない場合は、変更内容を分析して以下のスキルを自動判定・実行します：
 - Code Review（常に実行）
 - Error Handler Hunt（常に実行）
 - Test Analysis（テスト変更時）
