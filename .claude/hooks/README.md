@@ -24,7 +24,8 @@ PRマージ後のブランチ切り替え忘れを防ぐためのスクリプト
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/check-branch-status.sh"
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
+            "args": []
           }
         ]
       }
@@ -45,7 +46,7 @@ export BEHIND_THRESHOLD="20"
 
 **使用例:**
 
-Claude Codeセッション開始時に自動的に実行され、以下のような警告が表示されます：
+Claude Codeセッション開始時に自動的に実行され、以下のような警告が Claude に渡されます：
 
 ```
 ⚠️  WARNING: 現在のブランチ 'feature/#123-add-feature' はリモートに存在しません。

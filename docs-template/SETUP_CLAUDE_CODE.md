@@ -246,7 +246,7 @@ AIエージェントは、ドキュメント生成やコード生成時に**情�
 ### 設計レビュー時
 
 ```
-docs-template/ARCHITECTURE.mdの内容に基づいて、以下の設計案をレビューしてください：
+docs-template/02-design/ARCHITECTURE.mdの内容に基づいて、以下の設計案をレビューしてください：
 - Clean Architectureの原則に従っているか
 - レイヤー間の依存関係は適切か
 - セキュリティ要件を満たしているか
@@ -258,7 +258,7 @@ docs-template/ARCHITECTURE.mdの内容に基づいて、以下の設計案をレ
 ### テストコード生成時
 
 ```
-docs-template/TESTING.mdのテスト戦略に従って、以下の機能のユニットテストを生成してください：
+docs-template/04-quality/TESTING.mdのテスト戦略に従って、以下の機能のユニットテストを生成してください：
 - AAA pattern (Arrange-Act-Assert) を使用
 - モックを適切に設定
 - エッジケースをカバー
@@ -317,11 +317,11 @@ docs-template/TESTING.mdのテスト戦略に従って、以下の機能のユ�
 ```text
 ✅ 完了しました
 - [完了した作業の説明]
-- 変更内容は自動でチェック済みです
+- 確認: [実行した確認とその結果。未実施ならその旨]
 
 ⏳ 作業中...
 - [現在の作業内容]
-- あと少しで完了します
+- 残り: [残っている作業]
 
 ❌ 問題が見つかりました
 - [問題の説明]
@@ -623,7 +623,7 @@ MASTER.mdの以下の観点でチェックしてください：
 2. **参照ドキュメントを明示**
 
    ```
-   「docs-template/PATTERNS.mdのRepository Patternに従って実装してください」
+   「docs-template/03-implementation/PATTERNS.mdのRepository Patternに従って実装してください」
    ```
 
 ### 問題3: コンテキストウィンドウの制限

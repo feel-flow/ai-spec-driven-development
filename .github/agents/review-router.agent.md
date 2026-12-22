@@ -23,9 +23,9 @@ Copilot CLI を活用し、各レビュースキルを**独立したLLMセッシ
   → run_in_terminal: bash scripts/claude-review.sh [--staged|--branch]
     → claude -p "Code Review..."         (独立セッション1)
     → claude -p "Error Handler Hunt..."  (独立セッション2)
-    → claude -p "Test Analysis..."       (独立セッション3)
+    → claude -p "Type Design Analysis..." (独立セッション3)
     → claude -p "Comment Analysis..."    (独立セッション4)
-    → claude -p "PR Test Analysis..."    (独立セッション5)
+    → claude -p "Test Analysis..."       (独立セッション5)
   → 結果テーブル表示 + 詳細レポート
 
   # または他の CLI で実行:
@@ -80,6 +80,8 @@ scripts/
 
 ### ステップ1: 実行モード判定
 
+ユーザーが特定のスキルを指定した場合は、この判定より先に「明示的な指定」に従う。
+
 1. ターミナルで `command -v copilot` を実行し、Copilot CLI の利用可否を確認する
 2. 利用可能 → **モード1**（セッション分離）で実行
 3. 利用不可 → **モード2**（動的読み込み）にフォールバック
@@ -125,8 +127,8 @@ scripts/
 
 ユーザーが特定のスキルを指定した場合（例: 「テスト分析だけ」）：
 
-- **モード1**: 使わない。レビュースクリプトは常に5レビュアーすべてを実行し、特定スキルだけを選ぶ引数がないため、モード2で実行する
-- **モード2**: 指定されたスキルファイルのみを読み込んで実行
+- **Codex CLI と ff-dev-toolkit が使える場合**: `bash scripts/codex-review.sh --base develop --reviewers test-analysis` のように、`--reviewers` で指定されたスキルだけを実行する（値は `.github/agents/skills/` のファイル名から `.md` を除いたもの。複数はカンマ区切り）
+- **それ以外の場合**: Copilot CLI の有無にかかわらず**モード2**で、指定されたスキルファイルのみを読み込んで実行する。ほかの4つのスクリプト（claude / copilot / gemini / cursor）は常に5レビュアーすべてを実行し、選ぶ引数がない
 
 ## 統合レポート出力形式
 
@@ -189,4 +191,4 @@ scripts/
 - 既存コード（変更されていない部分）の問題は報告しない
 - 信頼度80未満の問題は報告しない
 - 推測や曖昧な指摘は避け、具体的な修正提案を含める
-- モード1（セッション分離）を優先し、Copilot CLI が利用不可の場合のみモード2にフォールバック
+- モード1（セッション分離）を優先し、モード2は Copilot CLI が利用不可の場合と、「明示的な指定」で選ばれた場合に使う

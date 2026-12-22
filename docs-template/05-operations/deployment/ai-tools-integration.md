@@ -241,7 +241,8 @@ chmod +x .claude/hooks/check-branch-status.sh
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/check-branch-status.sh"
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
+            "args": []
           }
         ]
       }
@@ -264,7 +265,7 @@ export BEHIND_THRESHOLD="20"
 
 ### 動作例
 
-Claude Codeセッション開始時に以下のような警告が表示されます：
+Claude Codeセッション開始時に、以下のような警告が Claude に渡されます：
 
 ```
 ⚠️  WARNING: 現在のブランチ 'feature/#123-add-feature' はリモートに存在しません。
@@ -278,7 +279,7 @@ Claude Codeセッション開始時に以下のような警告が表示されま
 
 ### スクリプト詳細
 
-完全なスクリプトとカスタマイズ例については、[DEPLOYMENT.md](../DEPLOYMENT.md#8-開発環境の最適化) のセクション8を参照してください。
+完全なスクリプトは [check-branch-status.sh](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/.claude/hooks/check-branch-status.sh) を参照してください。
 
 ---
 

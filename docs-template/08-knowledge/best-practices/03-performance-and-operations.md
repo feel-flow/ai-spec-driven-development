@@ -372,10 +372,9 @@ class UserService {
 
 #### 推奨: PRマージ後の自動チェック
 
-PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart hookを設定します。
+PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart hookを `.claude/settings.json` に設定します。
 
 ```json
-// .claude/settings.json
 {
   "hooks": {
     "SessionStart": [
@@ -383,7 +382,8 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/check-branch-status.sh"
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
+            "args": []
           }
         ]
       }
