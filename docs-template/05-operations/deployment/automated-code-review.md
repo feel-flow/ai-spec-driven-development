@@ -66,7 +66,7 @@
 | Multi-CLI対応      | Claude Code、Codex、Gemini、Cursor の4 CLIを統合（Copilot はオプトイン） |
 | コスト最適化       | 固定料金/無料CLIを優先するコスト戦略を選択可能                           |
 | 優先度分類         | Critical / Important / Quality の3段階で問題を分類                       |
-| ブロック機能       | Criticalな問題があればコミットをブロック（方法1）                        |
+| ブロック機能       | Critical か Important の問題があればコミットをブロック（方法1）          |
 | スラッシュコマンド | `/code-review` で手動レビューも可能（方法1）                             |
 | スキップ機能       | 緊急時は `--no-verify` でスキップ可能（方法1）                           |
 
@@ -188,55 +188,71 @@ SKIP_CLAUDE_REVIEW=1 git commit -m "chore: 設定ファイルの更新"
 
 ## レビュー基準
 
-### Critical（コミットをブロック）
+方法1 では、5種のレビュワーがそれぞれ `PASS` か `FAIL` を返します。Critical か Important の指摘が1件でもあれば `FAIL` です。1種でも `PASS` 以外なら全体が `REJECTED` になり、コミットはブロックされます。
 
-以下の問題が検出された場合、コミットはブロックされます:
+時間切れ（`TIMEOUT`）、CLI のエラーや判定を読み取れない出力（`ERROR`）も `PASS` ではないため、コミットはブロックされます。
+
+次の場合は、この基準でコミットが止まることはありません:
+
+- **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。指摘は `.review-results/integrated-report.md` に出力され、Critical があってもコミットは止まりません（レビューが完走しなかったときは止まります）
+- **Claude Code のセッション内での `git commit`**: `scripts/claude-review.sh` がレビューを省略し、コミットを通します
+- **`claude`・`codex`・`gemini`・`cursor-agent` のどれも無い環境**: 警告を表示し、コミットを通します
+
+以下は `code-reviewer` の分類です。ほかの4種も、それぞれの観点で見つけた問題を Critical と Important に分け、同じ基準で判定します。観点の全文は `scripts/review-prompts.sh` にあります。
+
+### Critical（コミットをブロック）
 
 - **セキュリティ脆弱性**: SQLインジェクション、XSS、ハードコードされた認証情報
 - **構文/型エラー**: コンパイル不可能なコード
 - **ロジックバグ**: null参照、無限ループ、off-by-oneエラー
-- **リソースリーク**: クローズされないコネクション、メモリリーク
+- **リソースリーク**: クローズされないコネクションやファイルハンドル
 
-### Important（警告するがコミット許可）
+### Important（コミットをブロック）
 
 - 不適切なエラーハンドリング
 - 未使用のインポート/変数
 - 入力値検証の不足
 - 破壊的なAPI変更
 
-### Quality（改善提案）
+### Quality（改善提案。判定には使わない）
 
-- マジックナンバー（定数化を推奨）
+- 500行を超えるファイル
 - 命名規則の違反
-- コードの重複
-- 複雑なロジックへのドキュメント不足
+- マジックナンバー（定数化を推奨）
+
+出力の書式に Quality の欄は無いため、見つかっても報告に出ないことがあります。
 
 ---
 
 ## レビュー出力例
 
-```markdown
-## Review Summary
+Important の指摘が1件ある場合の出力です。`code-reviewer` が `FAIL` を返したので、全体は `REJECTED` になります。詳細が表示されるのは、`PASS` 以外のレビュワーだけです。
 
-**Files reviewed**: 3
-**Total changes**: +127 / -23
+```text
+┌────────────────────────────────────────────────────────────┐
+│                               Claude Code Review Results │
+├────────────────────────────────────────────────────────────┤
+│ code-reviewer             ✗ FAIL                     │
+│ silent-failure-hunter     ✓ PASS                     │
+│ type-design-analyzer      ✓ PASS                     │
+│ comment-analyzer          ✓ PASS                     │
+│ pr-test-analyzer          ✓ PASS                     │
+├────────────────────────────────────────────────────────────┤
+│                  Overall: REJECTED                       │
+└────────────────────────────────────────────────────────────┘
 
-## Critical Issues
+━━━ code-reviewer Details ━━━
+## code-reviewer
 
-None found
+### Critical Issues
+- None
 
-## Important Issues
-
+### Important Issues
 - src/api/user.ts:45 - Missing error handling for database query
 
-## Suggestions
+### Verdict: FAIL
 
-- src/utils/format.ts:12 - Magic number 86400 should be a named constant (SECONDS_PER_DAY)
-- src/components/Button.tsx:8 - Consider extracting repeated style logic
-
-## Verdict: APPROVED
-
-**Reason**: No critical issues found. One important issue noted for follow-up.
+Code review REJECTED. Please fix the issues before proceeding.
 ```
 
 ---
@@ -245,10 +261,12 @@ None found
 
 ### プロジェクト固有のルール追加
 
-`.claude/commands/code-review.md` を編集してプロジェクト固有のルールを追加:
+`git commit` 時のレビューで使うルールは、`scripts/review-prompts.sh` にあるレビュワーのプロンプトに書きます。`code-reviewer` なら、`Output format:` の行の前に追加します:
 
 ```markdown
 ## Project-Specific Rules
+
+Report violations of these rules as Important Issues.
 
 ### Frontend (React)
 
@@ -263,21 +281,31 @@ None found
 - 環境変数の直接参照禁止（設定クラス経由）
 ```
 
+`.claude/commands/code-review.md` は `/code-review` の手順書です。ここに書いたルールは、`git commit` 時のレビューには使われません。
+
 ### レビュー厳格度の調整
 
-`scripts/review-common.sh` の判定ロジックを変更:
+既定では、Critical と Important のどちらでもコミットをブロックします。Critical だけでブロックするには、`scripts/review-prompts.sh` にある5種のレビュワーの判定基準を書き換えます:
 
 ```bash
-# 厳格モード: Important Issues でもブロック
-if grep -qEi "REJECTED|Important Issues" "$REVIEW_RESULT"; then
-    exit 1
-fi
+# 緩和モード: Critical だけでブロック
+perl -pi -e 's/^The verdict is FAIL if any Critical or Important issue exists\.$/The verdict is FAIL if any Critical issue exists. If there are only Important issues, the verdict is PASS./' scripts/review-prompts.sh
 
-# 緩和モード: Critical Issues のみブロック
-if grep -qEi "REJECTED" "$REVIEW_RESULT" && grep -qEi "Critical Issues" "$REVIEW_RESULT"; then
-    exit 1
-fi
+# 5 と表示されれば、5種すべての書き換えが完了
+grep -c '^The verdict is FAIL if any Critical issue exists\.' scripts/review-prompts.sh
 ```
+
+`PASS` のレビュワーの詳細は表示されないため、このままでは通したコミットの Important の指摘を読めません。指摘も表示するには、`scripts/review-common.sh` の `display_results` にある条件に `PASS` を追加します:
+
+```bash
+# 変更前
+if [ "$v" = "FAIL" ] || [ "$v" = "ERROR" ] || [ "$v" = "TIMEOUT" ]; then
+
+# 変更後
+if [ "$v" = "PASS" ] || [ "$v" = "FAIL" ] || [ "$v" = "ERROR" ] || [ "$v" = "TIMEOUT" ]; then
+```
+
+判定に使われるのは、レビュワーの出力の `Verdict:` だけです。`Important Issues` などの見出しは指摘が無くても出力されるため、見出しの有無では判定できません。
 
 ### 特定ファイルの除外
 
@@ -333,7 +361,7 @@ npx husky init
 
 ### 誤検出が多い
 
-1. `.claude/commands/code-review.md` のルールを調整
+1. `scripts/review-prompts.sh` にあるレビュワーの観点を調整
 2. プロジェクト固有の許可パターンを追加
 3. Issue で報告してルールを改善
 
