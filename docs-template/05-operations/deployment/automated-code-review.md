@@ -196,6 +196,7 @@ SKIP_CLAUDE_REVIEW=1 git commit -m "chore: 設定ファイルの更新"
 
 - **`claude` コマンドが無く、`codex` がある環境**: 5種のレビュワーではなく ff-dev-toolkit のレビューが動きます。指摘は `.review-results/integrated-report.md` に出力され、Critical があってもコミットは止まりません（レビューが完走しなかったときは止まります）
 - **Claude Code のセッション内での `git commit`**: `scripts/claude-review.sh` がレビューを省略し、コミットを通します
+- **`claude`・`codex`・`gemini`・`cursor-agent` のどれも無い環境**: 警告を表示し、コミットを通します
 
 以下は `code-reviewer` の分類です。ほかの4種も、それぞれの観点で見つけた問題を Critical と Important に分け、同じ基準で判定します。観点の全文は `scripts/review-prompts.sh` にあります。
 
@@ -231,11 +232,11 @@ Important の指摘が1件ある場合の出力です。`code-reviewer` が `FAI
 ┌────────────────────────────────────────────────────────────┐
 │                               Claude Code Review Results │
 ├────────────────────────────────────────────────────────────┤
-│ code-reviewer             ✗ FAIL                   │
-│ silent-failure-hunter     ✓ PASS                   │
-│ type-design-analyzer      ✓ PASS                   │
-│ comment-analyzer          ✓ PASS                   │
-│ pr-test-analyzer          ✓ PASS                   │
+│ code-reviewer             ✗ FAIL                     │
+│ silent-failure-hunter     ✓ PASS                     │
+│ type-design-analyzer      ✓ PASS                     │
+│ comment-analyzer          ✓ PASS                     │
+│ pr-test-analyzer          ✓ PASS                     │
 ├────────────────────────────────────────────────────────────┤
 │                  Overall: REJECTED                       │
 └────────────────────────────────────────────────────────────┘
@@ -288,8 +289,7 @@ Report violations of these rules as Important Issues.
 
 ```bash
 # 緩和モード: Critical だけでブロック
-sed -i.bak 's/^The verdict is FAIL if any Critical or Important issue exists\.$/The verdict is FAIL if any Critical issue exists. If there are only Important issues, the verdict is PASS./' scripts/review-prompts.sh
-rm scripts/review-prompts.sh.bak
+perl -pi -e 's/^The verdict is FAIL if any Critical or Important issue exists\.$/The verdict is FAIL if any Critical issue exists. If there are only Important issues, the verdict is PASS./' scripts/review-prompts.sh
 
 # 5 と表示されれば、5種すべての書き換えが完了
 grep -c '^The verdict is FAIL if any Critical issue exists\.' scripts/review-prompts.sh

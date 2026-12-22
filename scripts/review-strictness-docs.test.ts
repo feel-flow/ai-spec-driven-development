@@ -30,14 +30,19 @@ const CHILD_TIMEOUT_MS = 60_000;
 /** 代役のレビュワーが返す Important の指摘。「レビュー出力例」と同じ文にする */
 const IMPORTANT_FINDING = "src/api/user.ts:45 - Missing error handling for database query";
 
+/** 代役のレビュワーが解釈できる判定基準の文。これ以外の文なら代役は異常終了する */
+const STRICT_RULE = "The verdict is FAIL if any Critical or Important issue exists.";
+const RELAXED_RULE =
+  "The verdict is FAIL if any Critical issue exists. If there are only Important issues, the verdict is PASS.";
+
 type Finding = "critical" | "important";
 
 const STUB_CLAUDE = `#!/bin/bash
 cat > /dev/null
 case "$2" in
-  *"if any Critical or Important issue exists."*) blocks_important=1 ;;
-  *"if any Critical issue exists."*) blocks_important=0 ;;
-  *) echo "stub: プロンプトに判定基準がありません" >&2; exit 1 ;;
+  *"${STRICT_RULE}"*) blocks_important=1 ;;
+  *"${RELAXED_RULE}"*) blocks_important=0 ;;
+  *) echo "stub: 知らない判定基準です" >&2; exit 1 ;;
 esac
 name="$(sed -n 's/^## //p' <<< "$2" | head -n 1)"
 critical=None important=None verdict=PASS
@@ -96,6 +101,12 @@ function review(finding: Finding) {
   return { status: r.status, output: `${r.stdout}\n${r.stderr}`.replace(/\u001b\[[0-9;]*m/g, "") };
 }
 
+/**
+ * 連続する空白を 1 つにそろえる。判定の行の右の余白は、review-common.sh が ✗ / ✓ を
+ * 1 文字と数えるか 3 バイトと数えるか（ロケール）で変わるため
+ */
+const squeezeSpaces = (text: string) => text.replace(/ +/g, " ");
+
 /** 「緩和モード」の例を、書いてあるとおりに実行する */
 function relax(): string {
   const [script] = codeBlocks("### レビュー厳格度の調整", "bash");
@@ -130,7 +141,7 @@ describe("automated-code-review.md の判定の説明（Issue #653）", () => {
     const r = review("important");
     expect(r.status).toBe(1);
     expect(example).toContain(IMPORTANT_FINDING);
-    expect(r.output).toContain(example);
+    expect(squeezeSpaces(r.output)).toContain(squeezeSpaces(example));
   });
 
   it("緩和の例を実行すると 5 種すべてが書き換わり、Important だけなら通って Critical では止まる", () => {
