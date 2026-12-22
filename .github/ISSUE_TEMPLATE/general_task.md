@@ -34,7 +34,7 @@ labels: "enhancement"
 
 作業時に参照が必要なプロジェクト内のファイルを記載してください（対象ファイルとは別に）。
 
-- （例: `CLAUDE.md`）
+- （例: `AGENTS.md`）
 - （例: `docs-template/MASTER.md`）
 
 ## 受け入れ条件（AC）

@@ -43,7 +43,7 @@ claude plugin install ff-dev-toolkit@ff-dev-toolkit
 ```
 /init-docs          # コア7文書 + 拡張フォルダ構造と共通入口 AGENTS.md を初期化
 /validate-docs      # ドキュメント要件を検証
-/setup-ai-config    # CLAUDE.md / AGENTS.md / copilot-instructions.md を生成
+/init-agents-md     # 共通入口 AGENTS.md を作成・整備（必要なら copilot-instructions.md も）
 ```
 
 ACE（開発知見の蓄積）もプラグインのスキルで回します: `/ace-setup`（導入）・`/ace-curate`（PR マージ後の知見追記）・`/ace-refine`（定期整理）・`/knowledge-lookup`（着手前の参照）。手順は [docs/ACE_SETUP.md](./docs/ACE_SETUP.md) を参照してください。
@@ -222,12 +222,10 @@ docs/
 
 ## AIエージェント向け
 
-すべてのAIエージェントは作業開始前に [`docs-template/MASTER.md`](./docs-template/MASTER.md) を必ず読んでください。
+すべてのAIエージェントは、作業開始前に共通ルールの正本 [`AGENTS.md`](./AGENTS.md) と [`docs-template/MASTER.md`](./docs-template/MASTER.md) を必ず読んでください。
 
-- **Claude Code**: [`CLAUDE.md`](./CLAUDE.md)
-- **GitHub Copilot**: [`.github/copilot-instructions.md`](./.github/copilot-instructions.md)
-- **Cursor**: [`.cursorrules`](./.cursorrules)
-- **その他**: [`AGENTS.md`](./AGENTS.md)
+- **GitHub Copilot だけの設定**: [`.github/copilot-instructions.md`](./.github/copilot-instructions.md)
+- **Cursor**: [`.cursorrules`](./.cursorrules)（`AGENTS.md` への案内のみ）
 
 ## ライセンス
 

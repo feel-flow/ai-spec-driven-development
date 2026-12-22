@@ -6,7 +6,7 @@
 
 | ツール         | 生成ファイル                      | 配置場所           |
 | -------------- | --------------------------------- | ------------------ |
-| Claude Code    | `CLAUDE.md`                       | プロジェクトルート |
+| 全ツール共通   | `AGENTS.md`                       | プロジェクトルート |
 | Cursor         | `.cursorrules`                    | プロジェクトルート |
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/`         |
 
@@ -27,17 +27,17 @@
 
 AskUserQuestion を使用して、どのツール向けの設定を生成するか確認します:
 
-- **Claude Code (CLAUDE.md)** — 推奨
+- **全ツール共通 (AGENTS.md)** — 推奨
 - **Cursor (.cursorrules)**
 - **GitHub Copilot (.github/copilot-instructions.md)**
 - **すべて**
 
-### 3. CLAUDE.md の生成
+### 3. AGENTS.md の生成
 
-以下のセクションを含む `CLAUDE.md` を生成します:
+以下のセクションを含む `AGENTS.md` を生成します:
 
 ```markdown
-# CLAUDE.md
+# AGENTS.md
 
 ## MANDATORY: Always Read MASTER.md First
 
@@ -187,6 +187,7 @@ Multi-CLI Review Agent のセットアップ結果も含めて報告してくだ
 
 - 既存ファイルがある場合は上書き前に必ず確認すること
 - docs/ の内容を正確に反映すること（推測で情報を追加しない）
-- CLAUDE.md には必ず「情報不足時の確認プロトコル」を含めること
+- AGENTS.md には必ず「情報不足時の確認プロトコル」を含めること
+- `CLAUDE.md` は生成しない。既にある場合、Claude Code の既定の設定では `AGENTS.md` が読まれないため、`AGENTS.md` へ統合して退役する案をユーザーに示し、承認なしに削除しないこと
 - 各ツール固有のフォーマットや慣習に従うこと
 - 生成後、ファイルの内容をユーザーに確認してもらうこと
