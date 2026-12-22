@@ -266,8 +266,8 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 
 ### OBS-016: zsh では終了コード取得の bash イディオムがそのまま動かない — `PIPESTATUS` は小文字 1 始まり、`status` は読み取り専用のため、パイプ越しのゲート判定が黙って空振りする
 
-| Kind | problem | Count | 3 |
-| First | 2026-09-07 | Last | 2026-10-15 |
+| Kind | problem | Count | 4 |
+| First | 2026-09-07 | Last | 2026-12-22 |
 | Status | mitigated | Issue | doc:plugins/ff-dev-toolkit/PUBLIC-SURFACE.md#2-1-契約hookshooksjson-が登録する入口 |
 
 長時間ゲートの結果をパイプで `tail` に流すと `${PIPESTATUS[0]}` が空になり（zsh は `pipestatus` で 1 始まり）、続けて `status=$?` で受けようとすると `read-only variable: status` で代入行から落ちる → ゲートはログファイルへリダイレクトし、次行で `rc=$?` を受けてから `grep` で中身を読む。
@@ -276,6 +276,7 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 - 2026-10-15: PR #552 の precheck 実行で `${PIPESTATUS[0]}` を書き、ff-dev-toolkit の exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへリダイレクト + `rc=$?` へ書き直す 1 回のやり直しで済んだ
 - 2026-10-15: PR #553 の merge-cleanup 実行で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへリダイレクト + `rc=$?` へ書き直す 1 回のやり直しで済んだ
 - 2026-10-15: 状態移行（再発ではない）: Count 3 で閾値に到達したが、2 回目・3 回目とも ff-dev-toolkit の `hooks/guard-exit-code.sh` が実行前に阻止し、元の害（ゲート判定の空振り）は再発していないため昇格を見送り `mitigated` とした。対策の所在は feel-flow/feelflow-plugins の `plugins/ff-dev-toolkit/PUBLIC-SURFACE.md`「2-1. 契約」が登録する PreToolUse フック `hooks/guard-exit-code.sh`（ff-dev-toolkit 0.151.0 で実体を確認）
+- 2026-12-22: PR #640 の完了報告の準備で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ。対策の hook は ff-dev-toolkit 4.2.1 にも在る
 
 ---
 
@@ -1037,5 +1038,19 @@ CLAUDE.md の「先に `npm ci`」は新しい worktree / clone を対象に書�
 同じ内容でも、リポジトリの worktree では読み込まれ、一時フォルダのコピーでは読み込まれなかった（原因は未確定。フォルダが信頼済みかどうかの違いを疑っている） → `InstructionsLoaded` hook で確かめるときは、対象の変更を展開した worktree で Claude Code を起動して測る。
 
 - 2026-12-22: Issue #631 / PR #632。Claude Code 2.1.352。実装したセッションとマージを担当したセッションがどちらも一時フォルダで測り、worktree で測り直した（初回）
+
+---
+
+<a id="obs-069"></a>
+
+### OBS-069: 未ログインの CLI を含めてクロスモデルレビューを起動すると、他のレーンが完走しても全体が終了コード 1 になり、指摘による失敗と見分けるためにログを読むことになる
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+`--dry-run` の起動前確認は未ログインの grok-cli を「確かめられない（通常どおり起動する）」と表示するだけで、起動は止まらない → 未ログインと分かっている CLI は `--exclude-cli` で外して起動する。終了コードが非 0 のときは、統合レポートの「未完了の観点」で認証の失敗か指摘かを先に分ける。
+
+- 2026-12-22: Issue #639 / PR #640。claude-code と codex-cli は指摘 0 件で完走したが、grok-cli が `Not signed in` で失敗し、全体が終了コード 1 になった。次のレビューは `--exclude-cli grok-cli` で起動し、終了コード 0 で終わった（初回）
 
 ---
