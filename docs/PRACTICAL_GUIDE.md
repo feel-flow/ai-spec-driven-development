@@ -800,7 +800,7 @@ AI仕様駆動開発では、Claude Code と GitHub Copilot の両方でレビ�
 - **作業スタイルの定義** — AIの報告形式・説明の仕方を統一
 - **Git Workflowの記載** — ブランチ命名・コミット形式・PRルールを設定ファイル内に明記
 - **セルフレビューチェックリスト** — PR作成前の必須確認項目
-- **スコープ外問題の取り扱い** — 発見した問題の即Issue作成ルール
+- **スコープ外問題の取り扱い** — 発見した問題を判定する順序（YAGNI → 同じ PR で修正 → 既存の `bundle` へ追記 → 起票）
 - **Automated Hooks情報** — Git hookやCIの存在をAIに伝える
 
 これらの共通ルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しません。`.cursorrules` には `AGENTS.md` への案内と Cursor 固有の指示だけを書きます。`copilot-instructions.md` は例外で、`AGENTS.md` を読まない Copilot の機能があるため、コーディングルールの要点も書きます。`CLAUDE.md` は、`AGENTS.md` を直接読めない環境の互換策としてだけ使います。

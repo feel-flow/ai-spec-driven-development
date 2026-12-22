@@ -80,7 +80,7 @@ Git ワークフロー（`docs/05-operations/deployment/git-workflow.md`「Issue
 - アーキテクチャ上の境界（モジュール、データフロー、信頼境界）を [ARCHITECTURE.md](../02-design/ARCHITECTURE.md) に書く。
 - コーディング規約・禁止事項・パターンは [PATTERNS.md](../03-implementation/PATTERNS.md) に集約する。
 - ビジネス不変条件は [DOMAIN.md](../02-design/DOMAIN.md) に残し、テスト観点と突き合わせる。
-- AI への命令として扱う範囲と、情報に含まれる指示を実行しない規約を AI 設定ファイルに書く（[AIへの指示の信頼境界](#aiへの指示の信頼境界)）。この分類は AI 設定ファイル（エージェントが起動時に読む規約。全 AI ツール共通の入口である `AGENTS.md`）へ転記して初めて効く。GitHub Copilot には `AGENTS.md` を読まない機能があるため、使う場合は `copilot-instructions.md` にも書く。現行の設定生成コマンド（`/setup-ai-config`）は本書を読まないので、生成後に手で追記する。
+- AI への命令として扱う範囲と、情報に含まれる指示を実行しない規約を AI 設定ファイルに書く（[AIへの指示の信頼境界](#aiへの指示の信頼境界)）。この分類は AI 設定ファイル（エージェントが起動時に読む規約。全 AI ツール共通の入口である `AGENTS.md`）へ転記して初めて効く。GitHub Copilot には `AGENTS.md` を読まない機能があるため、使う場合は `copilot-instructions.md` にも書く。`CLAUDE.md` があると、Claude Code は既定の設定で `AGENTS.md` を読まない。その場合は `CLAUDE.md` に `@AGENTS.md` の行を加え、転記した分類も読み込ませる。現行の設定生成コマンド（`/setup-ai-config`）は本書を読まないので、生成後に手で追記する。
 
 AIはコード生成前に MASTER → 上記の順で読み、**推測で埋めない**（不明点は確認プロトコルに従う）。
 
@@ -107,7 +107,7 @@ AIはコード生成前に MASTER → 上記の順で読み、**推測で埋め�
 
 #### 変更
 
-- 「AIへの指示の信頼境界」の分類を転記する先は、全 AI ツール共通の入口である `AGENTS.md` に改めた。例外の GitHub Copilot だけは `copilot-instructions.md` にも書く（[ai-spec-driven-development#637](https://github.com/feel-flow/ai-spec-driven-development/issues/637)）
+- 「AIへの指示の信頼境界」の分類を転記する先は、全 AI ツール共通の入口である `AGENTS.md` に改めた。例外の GitHub Copilot だけは `copilot-instructions.md` にも書く。既に `CLAUDE.md` がある場合の扱いも加えた（[ai-spec-driven-development#637](https://github.com/feel-flow/ai-spec-driven-development/issues/637)）
 
 ### [1.1.0] - 2026-11-01
 

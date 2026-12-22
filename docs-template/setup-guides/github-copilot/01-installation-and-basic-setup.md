@@ -154,10 +154,8 @@ Generate Markdown with these sections:
 - State at the top that AGENTS.md is the source of truth
 - Summarize the rules and refer to AGENTS.md and MASTER.md for details
 - Leave out work style and Git workflow
-- Explicitly state: No magic numbers
-- Explicitly state: No `any` type
-- Explicitly state: Result pattern for error handling
-- Explicitly state: 80%+ test coverage target
+- Include only the rules adopted in AGENTS.md and MASTER.md
+  (for example: no magic numbers, no `any` type, the error handling approach, the test coverage target)
 
 # Information Verification Protocol
 If information is missing, DO NOT assume - request confirmation.
@@ -206,7 +204,7 @@ EOF
 Write project-specific rules like these in `AGENTS.md` first. Then list only the ones that matter for code generation under "Project-Specific Rules to Summarize" in the prompt.
 
 ```
-# Project-Specific Rules
+# Project-Specific Rules to Summarize
 - React 18 usage
 - Function components only (no class components)
 - Hooks preferred (useState, useEffect, useContext)
@@ -228,11 +226,11 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
    .github/copilot-instructions.md
 ```
 
-The copied file also contains content used to develop this repository itself. Edit it as follows:
+The copied file is the one used to develop this repository itself. Edit it as follows:
 
-1. Keep the instruction to read `AGENTS.md` (source of truth)
-2. Rewrite the project overview and the summary of coding rules to match your own `AGENTS.md`
-3. Delete the sections specific to this repository, such as the ASDD 2.0 scope, workflows, and ACE
+1. State at the top that `AGENTS.md` is the source of truth, with an instruction to read `AGENTS.md` and `docs-template/MASTER.md`
+2. Write the project overview and the summary of coding rules to match your own `AGENTS.md`. If those sections are missing, add them from the template in [Method C](#method-c-manual-creation)
+3. Delete any sections specific to this repository, such as the ASDD 2.0 scope, workflows, and ACE
 
 ---
 
@@ -240,7 +238,7 @@ The copied file also contains content used to develop this repository itself. Ed
 
 **Time**: 30 minutes
 
-Create `.github/copilot-instructions.md` with this structure:
+Create `.github/copilot-instructions.md` with this structure. The coding rules below are examples, so replace them with the rules adopted in your own `AGENTS.md` and `MASTER.md`.
 
 ```markdown
 # GitHub Copilot Instructions
@@ -253,7 +251,7 @@ Before generating code suggestions, read and understand `AGENTS.md` and `docs-te
 
 ## Project Context
 
-[Project overview - name, purpose, target users]
+[Project overview - name, purpose, target users, tech stack]
 
 ## Key Constraints (Summary)
 
@@ -305,6 +303,12 @@ Before generating code suggestions, read and understand `AGENTS.md` and `docs-te
 - Repository Pattern
 - etc.
 
+## Code Generation Rules
+
+- Before: Read `AGENTS.md` and `docs-template/MASTER.md`. Ask for confirmation when information is missing
+- During: Follow the constraints above and the patterns in `docs-template/03-implementation/PATTERNS.md`
+- After: Check the result against the pull request review policy below
+
 ## Document References
 
 - `AGENTS.md` - Rules shared by all AI tools (source of truth)
@@ -314,7 +318,7 @@ Before generating code suggestions, read and understand `AGENTS.md` and `docs-te
 - `docs-template/03-implementation/PATTERNS.md` - Implementation patterns
 - `docs-template/04-quality/TESTING.md` - Testing strategies
 
-## Code Review Checklist
+## Pull Request Review Policy
 
 - [ ] AGENTS.md and MASTER.md rules followed
 - [ ] No magic numbers/hardcoded values
@@ -344,8 +348,14 @@ Before generating code suggestions, read and understand `AGENTS.md` and `docs-te
    - Error handling patterns
    - Test coverage targets
 
-4. **Pull Request Review Policy**
+4. **Code Generation Rules**
+   - What to check before, during, and after generation
+
+5. **Pull Request Review Policy**
    - What to check in a review
+
+6. **Document References**
+   - `AGENTS.md` and a list of the main documents in `docs-template/`
 
 ### Content to Keep Only in AGENTS.md
 

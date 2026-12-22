@@ -137,7 +137,7 @@ Actions の分数課金を避ける `private` リポジトリ運用（[NO_GITHUB
 
 ### 層 4: AI エージェント向けルール（`AGENTS.md`）
 
-採用したプロジェクトでは、全 AI ツール共通の入口である `AGENTS.md` に次の 3 点を明記しておくと誤操作を防げます。
+採用したプロジェクトでは、全 AI ツール共通の入口である `AGENTS.md` に次の 3 点を明記しておくと誤操作を防げます。`CLAUDE.md` があると、Claude Code は既定の設定で `AGENTS.md` を読みません。その場合は `CLAUDE.md` に `@AGENTS.md` の行を加えてください（[読み込みの条件と互換策](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)）。
 
 ```markdown
 ## ブランチ・リリース運用
@@ -183,7 +183,7 @@ gh release create vX.Y.Z --target "$MERGE_SHA" --generate-notes
 - [ ] （A 案: Actions 利用時）`enforce-main-source.yml` が `main` の Required status check（`check-source-branch`）に登録されている／（B 案: Actions 非利用時）承認時の出所・マージ方式確認が運用化されている
 - [ ] `develop → main` および `main → develop` バックマージのマージ方式が Merge commit に統一されている
 - [ ] 本番デプロイ先（Environment の `main` 限定 / ホスティング設定）が `main` のみに限定されている
-- [ ] `AGENTS.md` に `develop` ベース運用と `main` 保護の方針を明記した
+- [ ] `AGENTS.md` に `develop` ベース運用と `main` 保護の方針を明記した（`CLAUDE.md` がある場合は `@AGENTS.md` の行も加えた）
 
 ---
 
@@ -201,7 +201,7 @@ gh release create vX.Y.Z --target "$MERGE_SHA" --generate-notes
 
 #### 変更
 
-- 層 4 と導入チェックリストのルールの記載先は、全 AI ツール共通の入口である `AGENTS.md` だけにした（Issue #637）
+- 層 4 と導入チェックリストのルールの記載先は、全 AI ツール共通の入口である `AGENTS.md` だけにした。既に `CLAUDE.md` がある場合の扱いも加えた（Issue #637）
 
 ### [1.0.0] - 2026-11-19
 

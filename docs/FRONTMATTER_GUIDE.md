@@ -433,12 +433,12 @@ frontmatter スキーマと検証 Node スクリプトは **4 ツール共通で
 
 プロジェクト指示は、全ツール共通の入口である `AGENTS.md` に書き、その先頭で `docs-template/MASTER.md` の読了を必須化するのが推奨パターン。ツールごとに違うのは **「そのツールだけの指示をどのファイルに書くか」** のみで、下表のファイルに共通ルールは複製しない:
 
-| AI ツール                | 共通の指示                             | ツール固有の指示                                                                |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------- |
-| Claude Code              | `AGENTS.md`（v2.1.277 以降が直接読む） | `.claude/rules/`                                                                |
-| Cursor                   | `AGENTS.md`                            | `.cursor/rules/*.mdc`（旧 `.cursorrules` も可、deprecated）                     |
-| GitHub Copilot           | `AGENTS.md`（読まない機能がある）      | `.github/copilot-instructions.md`（例外として、コーディングルールの要点も書く） |
-| Codex CLI / OpenAI Codex | `AGENTS.md`                            | なし（`AGENTS.md` に書く）                                                      |
+| AI ツール                | 共通の指示                                                  | ツール固有の指示                                                                |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Claude Code              | `AGENTS.md`（v2.1.277 以降が直接読む。v2.1.281 以降を推奨） | `.claude/rules/`                                                                |
+| Cursor                   | `AGENTS.md`                                                 | `.cursor/rules/*.mdc`（旧 `.cursorrules` も可、deprecated）                     |
+| GitHub Copilot           | `AGENTS.md`（読まない機能がある）                           | `.github/copilot-instructions.md`（例外として、コーディングルールの要点も書く） |
+| Codex CLI / OpenAI Codex | `AGENTS.md`                                                 | なし（`AGENTS.md` に書く）                                                      |
 
 `CLAUDE.md` は標準では作らない。作業ディレクトリかその上位にあると、Claude Code は既定の設定で `AGENTS.md` を読まなくなる。読み込みの条件と、直接読めない環境の互換策は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照。
 

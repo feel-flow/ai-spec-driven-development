@@ -94,10 +94,8 @@ mkdir -p .github
 - ルールの正本は AGENTS.md であると冒頭に書くこと
 - ルールは要点だけを書き、詳細は AGENTS.md と MASTER.md を参照させること
 - 作業スタイルと Git Workflow は書かないこと
-- マジックナンバー禁止を明記
-- any型禁止を明記
-- エラーハンドリング（Result pattern）を明記
-- テストカバレッジ80%以上を明記
+- AGENTS.md と MASTER.md で採用しているルールだけを書くこと
+  （例: マジックナンバー禁止、any型禁止、エラーハンドリングの方式、テストカバレッジの目標値）
 
 # 🚨 重要: 情報不足時の確認ルール
 情報が不足している場合、推論で埋めずに必ず確認を求めること。
@@ -148,7 +146,7 @@ EOF
 #### Reactプロジェクトの場合
 
 ```
-# プロジェクト固有のルール
+# 要点に含めるプロジェクト固有のルール
 - React 18使用
 - 関数コンポーネントのみ（クラスコンポーネント禁止）
 - Hooks優先（useState, useEffect, useContext等）
@@ -161,7 +159,7 @@ EOF
 #### Node.js APIプロジェクトの場合
 
 ```
-# プロジェクト固有のルール
+# 要点に含めるプロジェクト固有のルール
 - Node.js 24 LTS使用
 - Express.js使用
 - RESTful API設計
@@ -175,7 +173,7 @@ EOF
 #### Next.jsプロジェクトの場合
 
 ```
-# プロジェクト固有のルール
+# 要点に含めるプロジェクト固有のルール
 - Next.js 14 App Router使用
 - Server Components優先
 - Client Componentsは'use client'明記
@@ -203,11 +201,11 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
    .github/copilot-instructions.md
 ```
 
-コピーしたファイルには、このリポジトリ自身の開発に使う内容も含まれます。次のように直してください。
+コピーしたファイルは、このリポジトリ自身の開発に使っているものです。次のように直してください。
 
-1. `AGENTS.md`（正本）を読む指示は残す
-2. プロジェクトの概要とコーディングルールの要点は、自分のプロジェクトの `AGENTS.md` に合わせて書き換える
-3. ASDD 2.0の適用境界、ワークフロー、ACE など、このリポジトリ固有の節は削除する
+1. 冒頭に、ルールの正本は `AGENTS.md` であることと、`AGENTS.md` と `docs-template/MASTER.md` を読む指示を書く
+2. プロジェクトの概要とコーディングルールの要点は、自分のプロジェクトの `AGENTS.md` に合わせて書く。該当する節が無ければ、[方法C](#方法c-手動で作成) のひな形から足す
+3. ASDD 2.0の適用境界、ワークフロー、ACE など、このリポジトリ固有の節があれば削除する
 
 ---
 
@@ -215,7 +213,7 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
 
 **所要時間**: 30分
 
-以下の内容で `.github/copilot-instructions.md` を新規作成：
+以下の内容で `.github/copilot-instructions.md` を新規作成します。コーディングルールの部分は記載例なので、自分のプロジェクトの `AGENTS.md` と `MASTER.md` で採用しているルールに書き換えてください。
 
 ```markdown
 # GitHub Copilot Instructions
@@ -228,7 +226,7 @@ Before generating any code suggestions, you MUST read and understand `AGENTS.md`
 
 ## Project Context
 
-[ここにプロジェクトの概要を記入]
+[ここにプロジェクトの概要と技術スタックを記入]
 
 ## Key Constraints (Summary)
 
@@ -280,6 +278,12 @@ Before generating any code suggestions, you MUST read and understand `AGENTS.md`
 - Repository Pattern
 - etc.
 
+## Code Generation Rules
+
+- Before: Read `AGENTS.md` and `docs-template/MASTER.md`. Ask for confirmation when information is missing
+- During: Follow the constraints above and the patterns in `docs-template/03-implementation/PATTERNS.md`
+- After: Check the result against the pull request review policy below
+
 ## Document References
 
 - `AGENTS.md` - Rules shared by all AI tools (source of truth)
@@ -289,7 +293,7 @@ Before generating any code suggestions, you MUST read and understand `AGENTS.md`
 - `docs-template/03-implementation/PATTERNS.md` - Implementation patterns
 - `docs-template/04-quality/TESTING.md` - Testing strategies
 
-## Code Review Checklist
+## Pull Request Review Policy
 
 - [ ] AGENTS.md and MASTER.md rules followed
 - [ ] No magic numbers/hardcoded values
@@ -319,8 +323,14 @@ Before generating any code suggestions, you MUST read and understand `AGENTS.md`
    - エラーハンドリングパターン
    - テストカバレッジ目標
 
-4. **PRレビューのポリシー**
+4. **コード生成ルール**
+   - 生成前・生成中・生成後に確認すること
+
+5. **PRレビューのポリシー**
    - レビューで確認する項目
+
+6. **ドキュメント参照**
+   - `AGENTS.md` と、`docs-template/` の主な文書の一覧
 
 ### `AGENTS.md` だけに書く内容
 
