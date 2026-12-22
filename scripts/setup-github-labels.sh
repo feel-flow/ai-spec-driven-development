@@ -1,8 +1,16 @@
 #!/bin/bash
 # GitHub Labels セットアップスクリプト
 # AI Spec-Driven Development で推奨するラベル構成を自動セットアップ
+#
+# macOS 標準の bash 3.2 でも動かすため、連想配列（declare -A）など bash 4 以降の書き方は使わない
 
 set -e
+
+# 既存ラベルを取得する件数の上限（件）。gh の既定は 30 件で、超えた分は黙って切り捨てられる
+LABEL_FETCH_LIMIT=1000
+
+# 既存ラベルの名前（1 行に 1 件）
+EXISTING_LABELS=""
 
 # カラー出力
 RED='\033[0;31m'
@@ -35,13 +43,18 @@ check_gh_auth() {
   fi
 }
 
+# 既存ラベルかどうか（名前の全体が一致したときだけ真）
+label_exists() {
+  grep -Fxq -- "$1" <<< "$EXISTING_LABELS"
+}
+
 # ラベル作成（既存の場合はスキップ）
 create_label() {
   local name="$1"
   local description="$2"
   local color="$3"
 
-  if [[ -v "EXISTING_LABELS_MAP[$name]" ]]; then
+  if label_exists "$name"; then
     print_warning "ラベル '${name}' は既に存在します（スキップ）"
   else
     gh label create "$name" --description "$description" --color "$color"
@@ -60,11 +73,14 @@ check_gh_auth
 
 # 既存ラベルを一度だけ取得（パフォーマンス最適化）
 print_info "既存のラベルを取得中..."
-declare -A EXISTING_LABELS_MAP
-while IFS= read -r label; do
-  EXISTING_LABELS_MAP["$label"]=1
-done < <(gh label list --json name --jq '.[].name')
-print_success "既存ラベル取得完了（${#EXISTING_LABELS_MAP[@]}個）"
+if ! EXISTING_LABELS="$(gh label list --limit "$LABEL_FETCH_LIMIT" --json name --jq '.[].name')"; then
+  print_error "既存のラベルを取得できませんでした。ラベルは作成していません"
+  echo "上のエラーを確認してから、もう一度実行してください"
+  exit 1
+fi
+# 0 件のとき grep は終了コード 1 を返すので、set -e で止まらないように受ける
+EXISTING_COUNT="$(grep -c . <<< "$EXISTING_LABELS" || true)"
+print_success "既存ラベル取得完了（${EXISTING_COUNT}個）"
 echo ""
 
 print_info "GitHubラベルを設定します..."
