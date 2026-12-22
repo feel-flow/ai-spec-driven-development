@@ -84,11 +84,13 @@ release/*     ← リリース準備（developから分岐）
 
 ### ブランチ命名規則
 
-| タイプ   | パターン                            | 例                          |
-| -------- | ----------------------------------- | --------------------------- |
-| 機能開発 | `feature/{issue-num}-{description}` | `feature/123-user-auth`     |
-| 緊急修正 | `hotfix/{issue-num}-{description}`  | `hotfix/456-security-patch` |
-| リリース | `release/{version}`                 | `release/1.2.0`             |
+| タイプ   | パターン                             | 例                           |
+| -------- | ------------------------------------ | ---------------------------- |
+| 機能開発 | `feature/#{issue-num}-{description}` | `feature/#123-user-auth`     |
+| 不具合   | `fix/#{issue-num}-{description}`     | `fix/#234-login-error`       |
+| 雑務     | `chore/#{issue-num}-{description}`   | `chore/#345-update-deps`     |
+| 緊急修正 | `hotfix/#{issue-num}-{description}`  | `hotfix/#456-security-patch` |
+| リリース | `release/{version}`                  | `release/1.2.0`              |
 
 > **参考**: `develop → main` で本番公開を仕組みとして徹底したい場合は、[develop → main 本番公開運用ガイド](./RELEASE_BRANCH_GUIDE.md)（Ruleset・ソースブランチ制限・マージ方式・デプロイ境界の参考レシピ）を参照してください。
 
@@ -161,7 +163,7 @@ gh issue create \
 ```bash
 git checkout develop
 git pull origin develop
-git checkout -b "feature/123-user-auth"
+git checkout -b "feature/#123-user-auth"
 ```
 
 ### ステップ3: Implement（AI駆動実装・コミット）
@@ -205,7 +207,7 @@ git checkout -b "feature/123-user-auth"
 #### コミット
 
 ```bash
-git commit -m "feat: ユーザー認証機能を実装
+git commit -m "feat: #123 ユーザー認証機能を実装
 
 - JWTベースの認証ミドルウェアを追加
 - ログイン/ログアウトAPIを実装
@@ -388,12 +390,12 @@ bash scripts/review-level.sh --base develop
 | `comment-analyzer`      | コメント・ドキュメント品質 | 不正確なコメント、JSDoc欠落        |
 | `code-simplifier`       | 複雑度の削減提案           | 長関数、深いネスト                 |
 
-#### クロスモデルレビュー（推奨入口 `/multi-review`）
+#### クロスモデルレビュー（推奨入口 `/ff-dev-toolkit:multi-review`）
 
-入口は `/multi-review`（ff-dev-toolkit）1 本です。pr-review-toolkit や `scripts/codex-review.sh` を先に重ねません。`scripts/codex-review.sh` は Codex だけ欲しいときの互換入口です。
+入口は `/ff-dev-toolkit:multi-review` 1 本です。名前空間を省くと、このリポジトリの同名コマンドが呼ばれます。pr-review-toolkit や `scripts/codex-review.sh` を先に重ねません。`scripts/codex-review.sh` は Codex だけ欲しいときの互換入口です。
 
 ```bash
-/multi-review --mode cross-model --strategy minimize_cost --perspective code-review --base origin/develop
+/ff-dev-toolkit:multi-review --mode cross-model --strategy minimize_cost --perspective code-review --base origin/develop
 ```
 
 互換入口（Codex 単体。上と両方は実行しない）:
@@ -427,7 +429,7 @@ ff-dev-toolkit が Codex または Claude に入っていれば plugin cache か
 ```bash
 gh pr create \
   --base develop \
-  --title "feat: ユーザー認証機能を実装" \
+  --title "feat: #123 ユーザー認証機能を実装" \
   --body "## 概要
 ...
 
@@ -489,7 +491,7 @@ git fetch --prune
 rm -rf .review-results/
 ```
 
-**注**: ステップ8で `gh pr merge --delete-branch` を実行したため、リモートのフィーチャーブランチは自動的に削除されています。ローカルのフィーチャーブランチは、マージ前に `develop` へ切り替えているため、手動で `git branch -d feature/123-user-auth` を実行するか、`gh` コマンドのインタラクティブなプロンプトに従って削除する必要があります。`git fetch --prune` は、他の開発者がマージして削除したブランチなど、リモートで削除済みの追跡ブランチをローカルから一括で削除するために役立ちます。
+**注**: ステップ8で `gh pr merge --delete-branch` を実行したため、リモートのフィーチャーブランチは自動的に削除されています。ローカルのフィーチャーブランチは、マージ前に `develop` へ切り替えているため、手動で `git branch -d "feature/#123-user-auth"` を実行するか、`gh` コマンドのインタラクティブなプロンプトに従って削除する必要があります。`git fetch --prune` は、他の開発者がマージして削除したブランチなど、リモートで削除済みの追跡ブランチをローカルから一括で削除するために役立ちます。
 
 ### ステップ10: ACE（ナレッジ体系化）
 

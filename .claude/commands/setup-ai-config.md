@@ -6,7 +6,7 @@
 
 | ツール         | 生成ファイル                      | 配置場所           |
 | -------------- | --------------------------------- | ------------------ |
-| Claude Code    | `CLAUDE.md`                       | プロジェクトルート |
+| 全ツール共通   | `AGENTS.md`                       | プロジェクトルート |
 | Cursor         | `.cursorrules`                    | プロジェクトルート |
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/`         |
 
@@ -23,21 +23,33 @@
 
 ファイルが見つからない場合は、ユーザーに情報を確認してください。
 
+あわせて、Claude Code がルートの `AGENTS.md` を読む状態かを確かめます。プロジェクトルートかその上位に `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれかがあると、既定の設定では `AGENTS.md` は直接は読まれず、これらのファイルから取り込んだ場合だけ読まれます。
+
+- 3 種類のファイルがどれも無い: そのままでよい
+- どれか 1 つがルートの `AGENTS.md` を取り込んでいる: 内容は読まれるので、そのままでよい。ほかのファイルに取り込みが無くてもかまわない
+- ファイルはあるが、どれも取り込んでいない: 次の 2 案をユーザーに示して選んでもらう。承認なしに編集・削除しない
+  - 共通ルールを `AGENTS.md` へ統合し、3 種類のファイルをすべて退役する
+  - どれか 1 つに、ルートの `AGENTS.md` を取り込む 1 行を足す
+
+取り込みの相対パスは、それを書いたファイルのあるフォルダが基準です。ルートの `CLAUDE.md` と `CLAUDE.local.md` では `@AGENTS.md`、`.claude/CLAUDE.md` では `@../AGENTS.md` と書きます。取り込みの有無も、パスがルートの `AGENTS.md` を指しているかで判定してください。
+
 ### 2. 生成するツールの選択
 
 AskUserQuestion を使用して、どのツール向けの設定を生成するか確認します:
 
-- **Claude Code (CLAUDE.md)** — 推奨
+- **全ツール共通 (AGENTS.md)** — 推奨
 - **Cursor (.cursorrules)**
 - **GitHub Copilot (.github/copilot-instructions.md)**
 - **すべて**
 
-### 3. CLAUDE.md の生成
+`.cursorrules` と `copilot-instructions.md` は `AGENTS.md` を参照します。`AGENTS.md` がまだ無いのにツール別の設定だけが選ばれた場合は、手順 3 も実行することをユーザーに伝えて了承を得てください。
 
-以下のセクションを含む `CLAUDE.md` を生成します:
+### 3. AGENTS.md の生成
+
+以下のセクションを含む `AGENTS.md` を生成します:
 
 ```markdown
-# CLAUDE.md
+# AGENTS.md
 
 ## MANDATORY: Always Read MASTER.md First
 
@@ -45,7 +57,7 @@ AskUserQuestion を使用して、どのツール向けの設定を生成する�
 
 ## Project Overview
 
-[docs/MASTER.md から抽出]
+[docs/MASTER.md と docs/01-context/PROJECT.md から要約。技術スタックを含める]
 
 ## Architecture
 
@@ -65,39 +77,7 @@ AskUserQuestion を使用して、どのツール向けの設定を生成する�
 
 ## Development Workflow
 
-[docs/05-operations/ から抽出、なければデフォルト]
-
-## Information Verification Protocol
-
-[MASTER.md の確認プロトコルをそのまま含める]
-```
-
-### 4. .cursorrules の生成
-
-以下の構造で `.cursorrules` を生成します:
-
-```markdown
-# Project Rules for Cursor
-
-## Language
-
-[プロジェクトの主要言語]
-
-## Project Context
-
-[PROJECT.md からの要約]
-
-## Coding Standards
-
-[PATTERNS.md からの抽出]
-
-## Architecture
-
-[ARCHITECTURE.md からの要約]
-
-## Git Workflow (Mandatory)
-
-[docs/05-operations/deployment/git-workflow.md から要約]
+[docs/05-operations/deployment/git-workflow.md から要約、なければデフォルト]
 
 - Issue 起票から着手し、ブランチ → 実装 → セルフレビュー → PR → マージの順で進める
 - ブランチ命名規約とコミットメッセージ形式を守る
@@ -111,42 +91,33 @@ AskUserQuestion を使用して、どのツール向けの設定を生成する�
 
 - スコープ外の問題は YAGNI → 同 PR でインライン修正 → 既存の open `bundle` へ追記 → `bundle` 単位で新規起票の順で判定し、現行タスクは継続する（一律に Issue 化しない）
 
-## Important Rules
+## Information Verification Protocol
 
-- Always read docs/MASTER.md first for project context
-- Follow the coding standards in docs/03-implementation/PATTERNS.md
-- Never use magic numbers — extract to named constants
-- Always verify information before generating code
+[MASTER.md の確認プロトコルをそのまま含める]
+```
+
+### 4. .cursorrules の生成
+
+`AGENTS.md` への案内と、Cursor だけに必要な設定を書きます。共通ルールは複製しません:
+
+```markdown
+# Cursor 向けの設定
+
+共通ルールは [AGENTS.md](AGENTS.md) にあります。作業を始める前に読み、従ってください。
+
+[Cursor だけに必要な設定。無ければ書かない]
 ```
 
 ### 5. copilot-instructions.md の生成
 
-以下の構造で `.github/copilot-instructions.md` を生成します:
+`AGENTS.md` への案内と、GitHub Copilot だけに必要な設定を書きます。共通ルールは複製しません:
 
 ```markdown
-# GitHub Copilot Instructions
+# GitHub Copilot 向けの設定
 
-## Project Overview
+共通ルールは [AGENTS.md](../AGENTS.md) にあります。作業を始める前に読み、従ってください。
 
-[PROJECT.md からの要約]
-
-## Technology Stack
-
-[MASTER.md からの技術スタック]
-
-## Coding Standards
-
-[PATTERNS.md からの抽出]
-
-## Key Architecture Decisions
-
-[ARCHITECTURE.md からの要約]
-
-## Reference Documents
-
-- docs/MASTER.md — Central coordination document
-- docs/01-context/PROJECT.md — Project vision and requirements
-- [その他のドキュメントリンク]
+[PR コメントの方針など、Copilot だけに必要な設定。無ければ書かない]
 ```
 
 ### 6. Multi-CLI Review Agent のセットアップ
@@ -175,6 +146,7 @@ bash scripts/setup-multi-review.sh
 
 生成したファイルの一覧と、各ファイルの要約を表示してください。
 Multi-CLI Review Agent のセットアップ結果も含めて報告してください。
+手順 1 の「ファイルはあるが、どれも取り込んでいない」状態のまま終わる場合は、Claude Code が `AGENTS.md` を読まないことも伝えてください。
 
 ### 8. （任意）ACE autonomous テンプレートの案内
 
@@ -187,6 +159,8 @@ Multi-CLI Review Agent のセットアップ結果も含めて報告してくだ
 
 - 既存ファイルがある場合は上書き前に必ず確認すること
 - docs/ の内容を正確に反映すること（推測で情報を追加しない）
-- CLAUDE.md には必ず「情報不足時の確認プロトコル」を含めること
+- AGENTS.md には必ず「情報不足時の確認プロトコル」を含めること
+- `CLAUDE.md` は生成しない。既にある場合は手順 1 に従い、承認なしに編集・削除しないこと
+- 共通ルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しないこと
 - 各ツール固有のフォーマットや慣習に従うこと
 - 生成後、ファイルの内容をユーザーに確認してもらうこと

@@ -15,7 +15,7 @@
 
 1. タスク説明から要件を抽出する
 2. 既存コードベースのパターンとコンベンションを確認する
-3. CLAUDE.md / PATTERNS.md のルールを遵守する
+3. AGENTS.md / PATTERNS.md のルールを遵守する
 4. コア実装コードを生成する
 5. エラーハンドリングを組み込む
 
@@ -34,7 +34,7 @@
 
 生成するコードは以下の形式で出力する:
 
-```markdown
+````markdown
 ## Implementation Results
 
 ### Files Created/Modified
@@ -57,7 +57,7 @@
 ### Integration Steps
 1. 実装後に必要な追加手順
 2. マイグレーション、設定変更等
-```
+````
 
 ## Safety Constraints
 
