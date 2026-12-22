@@ -1,7 +1,7 @@
 ---
 id: ai-tools-context-management
 title: AIツール拡張機能とコンテキスト管理の最適化戦略
-version: 1.1.1
+version: 1.1.2
 status: active
 created: 2026-02-08
 updated: 2026-12-22
@@ -249,13 +249,13 @@ GitHub Copilot には複数の拡張方式があり、コンテキスト隔離�
 
 ### 5.2 ツール横断比較
 
-| 概念                               | Claude Code                     | GitHub Copilot                                  | 備考                                                                                   |
-| ---------------------------------- | ------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| メイン内・手動呼出（カスタム定義） | Commands（`.claude/commands/`） | なし（ユーザー定義非対応）                      | Copilot は組込みスラッシュコマンドはあるが、ユーザー定義プロンプトテンプレートは非対応 |
-| メイン内・自動起動                 | Skills（`.claude/skills/`）     | Skills（`.github/skills/`）                     | 同一標準（agentskills.io）                                                             |
-| 隔離コンテキスト                   | Task ツール（サブエージェント） | Subagents                                       | どちらもサマリーのみ返却                                                               |
-| 自律コーディング                   | Agent mode                      | Coding Agent                                    | Copilot は GitHub Actions 上で実行                                                     |
-| コンテキスト上限                   | 200K+ tokens                    | 64K〜128K tokens（2025年12月時点、GPT-4o 基準） | Copilot は複数モデル対応のため上限が異なる                                             |
+| 概念                               | Claude Code                      | GitHub Copilot                                  | 備考                                                                                   |
+| ---------------------------------- | -------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| メイン内・手動呼出（カスタム定義） | Commands（`.claude/commands/`）  | なし（ユーザー定義非対応）                      | Copilot は組込みスラッシュコマンドはあるが、ユーザー定義プロンプトテンプレートは非対応 |
+| メイン内・自動起動                 | Skills（`.claude/skills/`）      | Skills（`.github/skills/`）                     | 同一標準（agentskills.io）                                                             |
+| 隔離コンテキスト                   | Agent ツール（サブエージェント） | Subagents                                       | どちらもサマリーのみ返却                                                               |
+| 自律コーディング                   | Agent mode                       | Coding Agent                                    | Copilot は GitHub Actions 上で実行                                                     |
+| コンテキスト上限                   | 200K+ tokens                     | 64K〜128K tokens（2025年12月時点、GPT-4o 基準） | Copilot は複数モデル対応のため上限が異なる                                             |
 
 ### 5.3 Agent Skills オープンスタンダード
 
