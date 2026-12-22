@@ -11,10 +11,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 const MCP_ROOT = path.resolve(__dirname, '..');
 const SERVER_ENTRY = path.join(MCP_ROOT, 'dist', 'index.js');
-/** 子プロセスの起動待ち（ms）。既定の 5 秒では負荷時に落ちるため長めに取る（OBS-022）。 */
+/** beforeAll での子プロセスの起動待ち（ms）。hook の既定の 10 秒では負荷時に落ちうるため長めに取る（OBS-022）。 */
 const STARTUP_TIMEOUT_MS = 30_000;
-/** 全リソースを順に読むテストの上限（ms） */
-const READ_ALL_TIMEOUT_MS = 30_000;
 
 const EXPECTED_TOOL_ARGS: Record<string, { properties: string[]; required: string[] }> = {
   search: { properties: ['query', 'limit'], required: ['query'] },
@@ -151,7 +149,7 @@ describe('resources', () => {
       expect(contents, uri).toHaveLength(1);
       expect(contents[0], uri).toMatchObject({ uri, text: expect.stringMatching(/\S/) });
     }
-  }, READ_ALL_TIMEOUT_MS);
+  });
 
   it('起動後にリポジトリの外を指すリンクへ差し替わった文書は読まない', async () => {
     // サーバーは dist の位置からリポジトリを決めるので、一時フォルダに小さなリポジトリを作って起動する
@@ -181,5 +179,5 @@ describe('resources', () => {
       await tempClient.close();
       rmSync(base, { recursive: true, force: true });
     }
-  }, STARTUP_TIMEOUT_MS);
+  });
 });

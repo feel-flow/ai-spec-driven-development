@@ -1,11 +1,11 @@
 import { defineConfig } from "vitest/config";
 
-// Issue #577: bash を起動するテストは Windows（MSYS bash）では起動が重く、vitest 全体（17 ファイル並列）で回すと
-// 既定の 5000 ms を超えてランダムに落ちる。実測（Issue #577）: multi-agent.sh 1 回が単独 2.0〜2.8 秒、全体実行中
-// 3.0〜5.3 秒。export-toolkit-templates の 2 件が 5.3 / 6.5 秒。quality-local.test.ts は単独最長 3.3 秒（Issue #570）。
-// 最悪値 6.5 秒の約 3 倍、単独時の約 6 倍まで待つ（ms）。OS で切り替えず全体に掛ける（POSIX では上限に届かないので
-// 挙動は変わらない）。
-const TEST_TIMEOUT_MS = 20_000;
+// 1 テストの上限（ms）。固まって終わらないテストを見つけるための値で、速さの検査には使わない（Issue #655）。
+// bash・git・node を起動するテストは環境と負荷で大きく延びる。実測の最大は次のとおりで、37.4 秒の約 3 倍まで待つ。
+// - Windows（MSYS bash）の全体実行: 6.5 秒（Issue #577）
+// - macOS で複数の作業が並行し、負荷平均が 108 のとき: 37.4 秒（Issue #655）
+// mcp/vitest.config.ts にも同じ値がある。変えるときは両方を直す。
+const TEST_TIMEOUT_MS = 120_000;
 
 export default defineConfig({
   test: {
