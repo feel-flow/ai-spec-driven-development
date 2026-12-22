@@ -266,7 +266,7 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 
 ### OBS-016: zsh では終了コード取得の bash イディオムがそのまま動かない — `PIPESTATUS` は小文字 1 始まり、`status` は読み取り専用のため、パイプ越しのゲート判定が黙って空振りする
 
-| Kind | problem | Count | 4 |
+| Kind | problem | Count | 5 |
 | First | 2026-09-07 | Last | 2026-12-22 |
 | Status | mitigated | Issue | doc:plugins/ff-dev-toolkit/PUBLIC-SURFACE.md#2-1-契約hookshooksjson-が登録する入口 |
 
@@ -277,6 +277,7 @@ Markdown 内コード例の編集を Python の厳密一致置換で当て、そ
 - 2026-10-15: PR #553 の merge-cleanup 実行で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへリダイレクト + `rc=$?` へ書き直す 1 回のやり直しで済んだ
 - 2026-10-15: 状態移行（再発ではない）: Count 3 で閾値に到達したが、2 回目・3 回目とも ff-dev-toolkit の `hooks/guard-exit-code.sh` が実行前に阻止し、元の害（ゲート判定の空振り）は再発していないため昇格を見送り `mitigated` とした。対策の所在は feel-flow/feelflow-plugins の `plugins/ff-dev-toolkit/PUBLIC-SURFACE.md`「2-1. 契約」が登録する PreToolUse フック `hooks/guard-exit-code.sh`（ff-dev-toolkit 0.151.0 で実体を確認）
 - 2026-12-22: PR #640 の完了報告の準備で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ。対策の hook は ff-dev-toolkit 4.2.1 にも在る
+- 2026-12-22: PR #649 の振り返りの準備で `${PIPESTATUS[0]}` を書き、exit-code guard（`pipestatus` タグ）が実行前に止めた。ログへ出して `rc=$?` で受ける形に直す 1 回のやり直しで済んだ
 
 ---
 
@@ -1129,5 +1130,33 @@ JSON として正しくても発火しない例は、目視でも品質ゲート
 悪い形を 1 つずつ除く判定は、書き方の数だけ漏れが残り、レビューと品質ゲートがもう 1 回ずつ増える → 最初の指摘の時点で、合格にする形の側を決めて、それ以外をすべて不合格側へ倒す直し方に変える。
 
 - 2026-12-22: Issue #646 / PR #648。1 巡目の指摘 2 件を個別に塞いだところ、追加の 1 巡で `PASSED / FAILED` と `PASS不可` が合格になると指摘された。レビュー 100 秒と push 時のゲート 88 秒が増えた（初回）。時間損失の単発提案は見送り（原則から導ける直し方の選択で、手順やツールの側で止められる地点が無い）
+
+---
+
+<a id="obs-075"></a>
+
+### OBS-075: ゲートを背景実行する呼び出しに前提の確認を同居させると、終了コードを正しく返していても exit-code guard が止める
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | promoted | Issue | feel-flow/feelflow-plugins#3322 |
+
+背景実行では、一覧に無いコマンドがすべてゲートの起動とみなされ、確認の行が `gate-exit-swallowed` で止まる → 前提の確認は前景の別の呼び出しで済ませ、背景実行の本文はゲートの行と `rc=$?; echo "EXIT=$rc"; exit $rc` だけにする。
+
+- 2026-12-22: PR #649 の観測の送信で、`[ -z "$(git status --porcelain)" ] || { …; exit 1; }` をゲートの前に置いて止まった。確認を別の呼び出しに分ける 1 回のやり直しで済んだ（初回）。直す方針は Issue 列の開発元の Issue で決まっているため、新しい提案はしない
+
+---
+
+<a id="obs-076"></a>
+
+### OBS-076: プラグインの改善提案の起票先を `plugin.json` の `repository` だけで決めると、開発元ではなく一方向の同期先を選んでしまう
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+同期先に起票しても、直す場所は別のリポジトリになる → 提案を出す前に、この台帳の `Issue` 列と候補リポジトリの `AGENTS.md` で開発元を確かめる。
+
+- 2026-12-22: PR #649 の振り返りで、ff-dev-toolkit の改善提案の起票先に公開の同期先を示した。起票の承認を待つ間に、OBS-016 の記録から開発元が別にあると気付いて直した。起票はしていない（初回）
 
 ---
