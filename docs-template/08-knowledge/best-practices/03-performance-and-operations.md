@@ -380,9 +380,12 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": ".claude/hooks/check-branch-status.sh",
-        "description": "Check git branch status and warn if needed"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/check-branch-status.sh"
+          }
+        ]
       }
     ]
   }

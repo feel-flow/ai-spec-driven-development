@@ -1,6 +1,6 @@
 # /refine-issue — 既存 Issue の仕様曖昧さを検出・refine
 
-既存の GitHub Issue を入力として、`/create-issue` の 4 観点バリデーションをベースに refine 用途向けへ項目構成を再編した観点で受け入れ条件を検証し、コードベース探索によって「Issue が触れていない論点」を洗い出します。検出した曖昧さは trivial / architectural / critical の 3 階層に分類し、階層に応じて Issue body 更新・コメント投稿・ラベル付与のいずれかを実行します。
+既存の GitHub Issue を入力として、`/create-issue` の 6 観点バリデーションをベースに refine 用途向けへ項目構成を再編した観点で受け入れ条件を検証し、コードベース探索によって「Issue が触れていない論点」を洗い出します。検出した曖昧さは trivial / architectural / critical の 3 階層に分類し、階層に応じて Issue body 更新・コメント投稿・ラベル付与のいずれかを実行します。
 
 `/create-issue` が「新規 Issue を作る前のゲート」なのに対し、`/refine-issue` は「既に立った曖昧 Issue を事後に磨く」役割を担います。
 
@@ -70,7 +70,7 @@ Issue body の内容から、関連しそうな参照文書を提案します（
 
 ### 4. 6 観点バリデーション（refine 用途向け、`/create-issue` ベース）
 
-取得した Issue body を以下 6 観点で検証します。`/create-issue` の 4 観点（具体的・検証可能・単一責務・曖昧表現排除）をベースに、項目 1 で「曖昧表現」を吸収し、項目 4 で受け入れ条件の構造チェックを追加した構成です:
+取得した Issue body を以下 6 観点で検証します。`/create-issue` の 6 観点（具体的・検証可能・単一責務・曖昧表現排除・ストーリー・GWT+DoD 形式）をベースに、項目 1 で「曖昧表現」を吸収し、項目 4 で受け入れ条件の明示チェックを追加した構成です:
 
 - [ ] **具体性**（曖昧語排除を含む）: 「適切に」「正しく」「きちんと」「いい感じに」等の曖昧語が含まれていないか
 - [ ] **検証可能性**: 受け入れ条件が「テストで確認できる表現」になっているか（例:「動くこと」ではなく「〜の場合に〜が返ること」）
@@ -96,7 +96,7 @@ Issue body の内容から、関連しそうな参照文書を提案します（
 
 ### 5. コードベース探索 SubAgent
 
-`Task` ツール（`subagent_type: "Explore"`、Claude Code 組み込み）を使い、Issue が触れていない論点を洗い出します。SubAgent を使うことで親 context のコンテキストウィンドウに探索の生ログを取り込まず、要約のみを返すことで compact 圧迫を防ぎます。`Explore` が利用できない環境では `subagent_type: "general-purpose"` をフォールバックとして使用。
+`Agent` ツール（`subagent_type: "Explore"`、Claude Code 組み込み）を使い、Issue が触れていない論点を洗い出します。SubAgent を使うことで親 context のコンテキストウィンドウに探索の生ログを取り込まず、要約のみを返すことで compact 圧迫を防ぎます。`Explore` が利用できない環境では `subagent_type: "general-purpose"` をフォールバックとして使用。
 
 SubAgent への指示テンプレート:
 
@@ -328,7 +328,6 @@ URL: <Issue URL>
 
 ## 関連
 
-- `.claude/commands/create-issue.md`: バリデーションのベース（refine-issue は「曖昧表現排除」を「具体性」に統合し、「受け入れ条件の明示」「ストーリー有無」「AC の GWT 形式」を加えた 6 観点に再構成）
+- `.claude/commands/create-issue.md`: バリデーションのベース（refine-issue は「曖昧表現排除」を「具体性」に統合し、「受け入れ条件の明示」を加えた 6 観点に再構成）
 - `docs-template/MASTER.md`: 7 文書体系の根拠（観点リスト自体は create-issue.md の手順 4 が正規ソース）
-- `docs-template/PATTERNS.md`: 既存パターンとの整合
-- 設計プラン: `.claude/plans/subagent-compact-compact-ethereal-tiger.md`（設計時のスナップショット。現行仕様は本ファイルが正、プランとの差異が出た場合は本ファイルを優先）
+- `docs-template/03-implementation/PATTERNS.md`: 既存パターンとの整合

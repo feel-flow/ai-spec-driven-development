@@ -41,7 +41,7 @@ Copilot CLI が利用できない場合、従来の `read_file` による動的�
 
 ```
 @review-router (VS Code Chat)
-  → read_file: .github/skills/*/SKILL.md を読み込み
+  → read_file: .github/agents/skills/*.md を読み込み
   → 同一セッション内でレビュー実行
   → 統合レポート出力
 ```
@@ -125,7 +125,7 @@ scripts/
 
 ユーザーが特定のスキルを指定した場合（例: 「テスト分析だけ」）：
 
-- **モード1**: `bash scripts/claude-review.sh --branch`（特定スキルのみの実行はスクリプト内で自動判定）
+- **モード1**: 使わない。レビュースクリプトは常に5レビュアーすべてを実行し、特定スキルだけを選ぶ引数がないため、モード2で実行する
 - **モード2**: 指定されたスキルファイルのみを読み込んで実行
 
 ## 統合レポート出力形式
@@ -179,7 +179,7 @@ scripts/
 
 | 判定             | 条件                                              |
 | ---------------- | ------------------------------------------------- |
-| `PASS`           | Critical Issues が0件                             |
+| `PASS`           | Critical Issues と Important Issues がともに0件   |
 | `NEEDS_WORK`     | Critical Issues が0件だが Important Issues がある |
 | `CRITICAL_BLOCK` | Critical Issues が1件以上                         |
 

@@ -21,9 +21,12 @@ PRマージ後のブランチ切り替え忘れを防ぐためのスクリプト
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": ".claude/hooks/check-branch-status.sh",
-        "description": "Check git branch status and warn if needed"
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/check-branch-status.sh"
+          }
+        ]
       }
     ]
   }
@@ -62,7 +65,7 @@ Claude Codeセッション開始時に自動的に実行され、以下のよう
 2. `.claude/settings.json` のhooks設定に追加
 3. スクリプトに実行権限を付与: `chmod +x .claude/hooks/your-script.sh`
 
-詳細は [docs/05-operations/DEPLOYMENT.md](../../docs/05-operations/DEPLOYMENT.md) の「開発環境の最適化」セクションを参照してください。
+詳細は [docs-template/05-operations/DEPLOYMENT.md](../../docs-template/05-operations/DEPLOYMENT.md) の「開発環境の最適化」セクションを参照してください。
 
 ### post-merge.ace.sample.sh（参考）
 
