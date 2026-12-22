@@ -124,7 +124,7 @@
 
 ### 必須
 
-- Bash 4.0以上
+- Bash 3.2以上（macOS 標準の bash で動きます）
 - Git（diffの取得に使用）
 - 1つ以上のAI CLI
 - `scripts/codex-review.sh` を使う場合は Codex または Claude に ff-dev-toolkit が入っていること（plugin cache から自動解決。`FF_DEV_TOOLKIT_ROOT` は未設定でよい）。`scripts/.ff-dev-toolkit-root` はマシン固有のためコミットしない。未導入時のエラーは `setup-multi-agent.sh` と名前だけ出す（リポジトリ直下の同名スクリプトは yq/CLI 検出用で、toolkit の setup ではない）。シムと toolkit の内容が一致しないとき（比較できないときを含む）だけエラーが `bash <root>/scripts/setup-multi-agent.sh` を印字する
