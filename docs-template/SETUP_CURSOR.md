@@ -678,7 +678,7 @@ interface User {
 **AGENTS.md と .cursorrules の共有**:
 
 ```bash
-# リポジトリに追加
+# リポジトリに追加（AGENTS.md を置かない場合は git add .cursorrules）
 git add AGENTS.md .cursorrules
 git commit -m "Add Cursor AI rules for team consistency"
 git push origin main

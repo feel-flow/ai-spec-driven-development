@@ -117,19 +117,20 @@ claude plugin install ff-dev-toolkit@ff-dev-toolkit
 - **コマンドのコピーは不要**: プロジェクトの `.claude/commands/` へ ACE のコマンドファイルを置かない。同名のコマンドが残っていると `/ace-curate` がそちらを呼び、プラグインの形式ゲートを通らない古い手順で追記されることがある
 - **PLAYBOOK.md の配置先を記録する**: Step 2 で既定（`docs/08-knowledge/`）から変えた場合は、そのパスを全ツール共通の入口である `AGENTS.md` に書く。プラグインは `AGENTS.md`・`CLAUDE.md`・`docs/MASTER.md` に書かれたパスから Playbook を探す
 - **着手前の参照経路を書く**: `AGENTS.md` に「着手前に `/knowledge-lookup` で ACE Playbook と観測台帳（`docs/08-knowledge/OBSERVATIONS.md`）の両方を引く。台帳の `promoted`（対策 Issue あり。Issue が open なら対応中で、反映は未確認）と `mitigated`（対策の反映を確認済み）は対策あり、`active` だけが未対策」の 1 行を書く。Claude Code も Codex 等も `AGENTS.md` を読むため、`CLAUDE.md` は作らない
-- **既に `CLAUDE.md` がある場合**: そのままでは Claude Code が `AGENTS.md` を読まない。ユーザーに確認したうえで、内容を `AGENTS.md` へ移して `CLAUDE.md` を削除するか、`@AGENTS.md` の 1 行だけに置き換える（詳細は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）
+- **既に `CLAUDE.md` がある場合**: そのままでは Claude Code が `AGENTS.md` を読まない。ユーザーに確認し、内容を `AGENTS.md` へ移したうえで、`CLAUDE.md` を削除するか `@AGENTS.md` の 1 行だけに置き換える（詳細は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）
 - **既存チェック**: このガイドの 1.2.0 以前の手順でコピーした `.claude/commands/ace-curate.md` が残っている場合は、ユーザーに確認したうえで削除し、プラグインの `/ace-curate` に一本化する
 
 #### 指示ファイルへの ACE 運用ルール追記（GitHub Copilot / Cursor / Codex / その他）
 
 利用する AI ツールの指示ファイルに [§4 AIツール向け ACE 運用ルール テンプレート](#ace-ops-template) を追記します。配置先:
 
-- GitHub Copilot → `.github/copilot-instructions.md`
+- GitHub Copilot → `.github/copilot-instructions.md`（`AGENTS.md` を読まない機能があるため、例外として別に追記する）
 - Cursor / Codex / その他の AI エージェント（Gemini 等）→ `AGENTS.md`（複数を使う場合も追記は 1 回）
 
 - **Claude Code も使う場合**: Claude Code も `AGENTS.md` を読むため、追記したルールの先頭に「Claude Code では、この手順の代わりに `/ace-curate` を使う」と書く
 - **ファイルが存在しない場合**: 対象の指示ファイルを新規作成する
 - **既存ファイルの場合**: 追記前に既存内容を確認し、`## ACE` や `## ACE (Agentic Context Engineering) 運用ルール` といった ACE 関連セクションが既に存在する場合は**スキップ**する
+- **`.cursorrules` に ACE の節が残っている場合**: このガイドの 1.3.0 以前の手順で追記したもの。ユーザーに確認したうえで `AGENTS.md` へ移し、二重に置かない
 - 採番は **PRスコープ式**（`ACE-<PR番号>-<連番>`）。ルールの SSOT はテンプレート §4 と PLAYBOOK.md の §エントリID規則
 
 ### Step 5: 完了確認

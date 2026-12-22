@@ -126,7 +126,7 @@ Claude Codeは標準でGitワークフローをサポートしています。
 
 - Git Workflow詳細: docs/05-operations/DEPLOYMENT.md (セクション1)
 - コーディング規約: docs/MASTER.md
-- 実装パターン: docs/PATTERNS.md
+- 実装パターン: docs/03-implementation/PATTERNS.md
 - 自動化スクリプト: scripts/ai-workflow.sh
 ```
 

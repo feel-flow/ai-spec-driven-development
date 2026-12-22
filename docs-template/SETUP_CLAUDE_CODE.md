@@ -765,7 +765,7 @@ MASTER.mdの以下の観点でチェックしてください：
 ```bash
 # リポジトリに追加
 git add AGENTS.md
-# 追跡中の CLAUDE.md を削除した、または 1 行に置き換えた場合は、それも同じコミットに含める
+# 互換用の CLAUDE.md を作った場合や、既存の CLAUDE.md を削除・変更した場合は、次の行も実行する
 # git add CLAUDE.md
 git commit -m "Add shared AI agent guide"
 git push origin main
