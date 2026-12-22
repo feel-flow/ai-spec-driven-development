@@ -42,7 +42,7 @@ AIツール設定ファイル（AGENTS.md, copilot-instructions.md, .cursorrules
 
 ### 標準構成: `AGENTS.md` を唯一の入口にする
 
-全ツール共通のルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しません。同じルールを複数のファイルに置くと、更新漏れで内容が食い違うためです。ツール別のファイルには、そのツールだけの設定を書きます。
+全ツール共通のルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しません。同じルールを複数のファイルに置くと、更新漏れで内容が食い違うためです。ツール別のファイルには、そのツールだけの設定を書きます。例外は、`AGENTS.md` を読まない機能がある GitHub Copilot だけです（[copilot-instructions.md](#copilot-instructionsmd) を参照）。
 
 `CLAUDE.md` は標準では作りません。Claude Code は v2.1.277 以降、`CLAUDE.md` 系のファイルが無ければ `AGENTS.md` を直接読みます。逆に、作業ディレクトリかその上位に `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれかがあると、既定の設定では `AGENTS.md` が読まれません（[Claude Code 公式ドキュメント](https://code.claude.com/docs/en/memory#agents-md)）。
 
@@ -482,7 +482,7 @@ Claude CodeはAGENTS.mdを直接読むため、共通ルールの追加は不要
 
 ### copilot-instructions.md
 
-GitHub Copilotはコード補完とPRレビューが主用途です。作業スタイルやGit Workflowは省略し、コーディングルールに集中します。
+GitHub Copilotはコード補完とPRレビューが主用途です。GitHub.com の Chat や VS Code のコードレビューなど、AGENTS.mdを読まない機能がある（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）ため、例外としてコーディングルールの要点をここにも書きます。正本はAGENTS.mdです。作業スタイルやGit Workflowは省略します。
 
 - [x] MASTER.md / AGENTS.md 必須参照ルール
 - [x] Key Constraints テーブル
@@ -519,3 +519,4 @@ CursorのAgentもAGENTS.mdを読みます。Git Workflowやセルフレビュー
 #### 変更
 
 - `AGENTS.md` を全ツール共通の唯一の入口とし、`CLAUDE.md` を標準では作らない構成に改めた。設定ファイルの表、各ツールでの適用、モノレポの配置、チェックリストを合わせ、`CLAUDE.md` は直接読めない環境の互換策として残した（Issue #633）
+- `copilot-instructions.md` にコーディングルールの要点を書く理由（`AGENTS.md` を読まない Copilot の機能がある）を明記した（Issue #633）

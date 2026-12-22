@@ -94,7 +94,7 @@ EOF
 
 `AGENTS.md` を置かないプロジェクトでは、代わりに次の完全版テンプレートを使います：
 
-```bash
+````bash
 # プロジェクトルートで実行（AGENTS.md を置かない場合だけ）
 cat > .cursorrules << 'EOF'
 # Cursor Rules for AI Spec-Driven Development
@@ -304,7 +304,7 @@ For details, see `docs-template/MASTER.md` "Information Verification Protocol".
 
 Always reference MASTER.md for project-specific requirements and constraints.
 EOF
-```
+````
 
 ### ステップ2: プロジェクト固有のカスタマイズ（10分）
 
@@ -586,7 +586,7 @@ interface User {
 3. **AI Chat で確認**
 
    ```
-   @codebase .cursorrules の内容を確認して、
+   @codebase AGENTS.md（置かない場合は .cursorrules）の内容を確認して、
    MASTER.md のルールが含まれているか教えてください
    ```
 
@@ -675,11 +675,11 @@ interface User {
 
 ### 3. チーム開発での活用
 
-**.cursorrules の共有**:
+**AGENTS.md と .cursorrules の共有**:
 
 ```bash
 # リポジトリに追加
-git add .cursorrules
+git add AGENTS.md .cursorrules
 git commit -m "Add Cursor AI rules for team consistency"
 git push origin main
 ```
@@ -691,7 +691,7 @@ git push origin main
 
 1. Cursor をインストール: https://cursor.sh
 2. このリポジトリをクローン
-3. .cursorrules が自動的に読み込まれます
+3. AGENTS.md と .cursorrules が自動的に読み込まれます
 4. docs-template/MASTER.md を確認
 5. 開発開始！
 

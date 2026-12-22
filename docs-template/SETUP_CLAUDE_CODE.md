@@ -62,13 +62,13 @@ Claude Code は、Anthropic社が提供するAI開発アシスタントで、以
 
 [Claude Code 公式ドキュメント](https://code.claude.com/docs/en/memory#agents-md)に基づく条件は次のとおりです。
 
-- **バージョン**: v2.1.277 以降（`claude --version` で確認）
+- **バージョン**: v2.1.277 以降（`claude --version` で確認）。v2.1.281 より前は、Amazon Bedrock 経由やテレメトリ無効など一部のセッションで読めないため、v2.1.281 以降を推奨
 - **`CLAUDE.md` 系のファイルが無いこと**: 作業ディレクトリとその上位に、`CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれも無い場合に読む。1 つでもあると、既定の設定では `AGENTS.md` を読まない
 - **判定に影響しないもの**: ユーザー共通の `~/.claude/CLAUDE.md` と、プロジェクトの `.claude/rules/`。どちらも `AGENTS.md` と一緒に読み込まれる
 
-> **注意**: Claude Code の `/init` は `CLAUDE.md` を生成します。生成すると `AGENTS.md` が読まれなくなるため、標準構成では使いません。個人用の `CLAUDE.local.md` を置いた場合も同じです。
+> **注意**: Claude Code の `/init` は `CLAUDE.md` を生成します。生成すると `AGENTS.md` が読まれなくなるため、標準構成では使いません。個人用の `CLAUDE.local.md` を置いた場合も同じです。併用したいときは、`/config` の Project instructions を `claude-md-and-agents-md` にすると両方が読み込まれます。
 
-**直接読めない環境の互換策**: v2.1.277 より前の Claude Code を使うメンバーがいる場合や、`/config` の Project instructions を `claude-md` にしている場合は、`AGENTS.md` と同じ場所に次の 1 行だけを書いた `CLAUDE.md` を置きます。ルールの本文は `AGENTS.md` にだけ書き、`CLAUDE.md` へ複製しません。
+**直接読めない環境の互換策**: 次のどれかに当たる場合は、`AGENTS.md` と同じ場所に下の 1 行だけを書いた `CLAUDE.md` を置きます。(1) v2.1.277 より前の Claude Code を使うメンバーがいる、(2) `/config` の Project instructions を `claude-md` にしている、(3) `AGENTS.md` を読む組み込みプラグインを `/plugin` で無効にしていて、`/config` に Project instructions が出ない。ルールの本文は `AGENTS.md` にだけ書き、`CLAUDE.md` へ複製しません。
 
 ```markdown
 @AGENTS.md
@@ -80,7 +80,7 @@ Claude Code は、Anthropic社が提供するAI開発アシスタントで、以
 
 プロジェクトルートに `AGENTS.md` を作成します。既にある場合は次のコマンドで上書きせず、足りない項目だけを追記してください。[ff-dev-toolkit](https://github.com/feel-flow/ff-dev-toolkit) プラグインを使う場合は、`/init-agents-md` でも作成できます。
 
-```bash
+`````bash
 # プロジェクトルートで実行
 cat > AGENTS.md << 'EOF'
 # AIエージェント向けガイド
@@ -376,7 +376,7 @@ PR 作成後・マージ前に以下を確認すること:
 
 ## スコープ外問題の取り扱い
 
-作業中にスコープ外の問題を発見した場合、起票する前に **YAGNI → 同 PR でインライン修正 → 既存の open `bundle` へ追記 → `bundle` 単位で新規起票** の順で判定する（詳細: [ワークフロー運用原則 原則2](./05-operations/deployment/workflow-principles.md)）。
+作業中にスコープ外の問題を発見した場合、起票する前に **YAGNI → 同 PR でインライン修正 → 既存の open `bundle` へ追記 → `bundle` 単位で新規起票** の順で判定する（詳細: `docs-template/05-operations/deployment/workflow-principles.md` の原則2）。
 
 1. **YAGNI** — 現在の根拠（再現例・利用者影響・運用上の痛み・レビュー根拠）も受け入れ条件も示せなければ、修正も起票もせず理由だけ報告する
 2. **同 PR でインライン修正** — 仕様判断・別モジュール波及・独立した検証・変更 10 行超のどれにも明確に該当しなければ、現 PR の fix commit に束ねる
@@ -421,8 +421,7 @@ gh issue comment <bundle番号> --body "- [ ] 発見の要約（発見元: PR #N
 
 **重要**: このガイドは、AIエージェントが一貫性のある高品質なコードを生成するためのものです。必ずMASTER.mdと併せて参照してください。
 EOF
-
-````
+`````
 
 ### ステップ2: プロジェクト固有のカスタマイズ（15分）
 
@@ -431,24 +430,28 @@ EOF
 > **共通ルールは `AGENTS.md` だけに書く**:
 > 作業スタイル、Git Workflow、セルフレビューチェックリストなどの共通ルールは、ツール別のファイルへ複製しません。
 > `.github/copilot-instructions.md`（GitHub Copilot）や `.cursorrules`（Cursor）には、`AGENTS.md` への案内とそのツールだけの設定を書きます。
+> 例外として、GitHub Copilot には `AGENTS.md` を読まない機能があるため、コーディングルールの要点も書きます。
 > Claude Code だけに伝えたい指示は `.claude/rules/` に置きます。
 > 詳細は [AIツール設定ファイルのベストプラクティス](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs/AI_CONFIG_BEST_PRACTICES.md) を参照してください。
 
 **例1: Reactプロジェクトの場合**
+
 ```markdown
 ## プロジェクト固有のルール
 
 ### React コンポーネント
+
 - 関数コンポーネントを使用
 - Hooksを活用
 - PropTypesではなくTypeScriptの型を使用
 - styled-componentsでスタイリング
 
 ### 状態管理
+
 - Zustandを使用
 - グローバル状態は最小限に
 - ローカル状態を優先
-````
+```
 
 **例2: Node.js APIプロジェクトの場合**
 
@@ -582,7 +585,7 @@ MASTER.mdの以下の観点でチェックしてください：
 
 **解決策**:
 
-まず `/memory` を実行し、一覧に `AGENTS.md` があるか確認します（v2.1.280 以降で表示されます）。無い場合は、`CLAUDE.md` や `CLAUDE.local.md` が残っていないかなど、[読み込みの条件](#claude-code-が-agentsmd-を読む条件)を確かめてください。
+まず `/memory` を実行し、一覧に `AGENTS.md` があるか確認します（v2.1.280 以降で表示されます）。無い場合は、[読み込みの条件](#claude-code-が-agentsmd-を読む条件)を確かめてください。`CLAUDE.md` や `CLAUDE.local.md` が残っている場合のほか、`/config` の Project instructions が `claude-md` か `managed-only` になっている場合も読まれません。
 
 読み込まれている場合は、MASTER.mdの再確認を依頼します。
 
@@ -762,6 +765,8 @@ MASTER.mdの以下の観点でチェックしてください：
 ```bash
 # リポジトリに追加
 git add AGENTS.md
+# 追跡中の CLAUDE.md を削除した、または 1 行に置き換えた場合は、それも同じコミットに含める
+# git add CLAUDE.md
 git commit -m "Add shared AI agent guide"
 git push origin main
 ```

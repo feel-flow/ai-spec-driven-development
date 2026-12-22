@@ -109,10 +109,24 @@ Claude Codeは標準でGitワークフローをサポートしています。
 3. **レビュー対応時**: 自動的に修正提案を行う
 4. **マージ後**: 次のタスクを提案
 
+### Git Workflow
+
+- すべての作業はIssueから開始
+- ブランチ名: feature/{issue-number}-{description}
+- コミットメッセージ形式: <type>: <subject>（ドキュメント参照を必ず含める。例: docs/MASTER.md:29）
+- PR作成時はscripts/ai-workflow.sh create-prを使用
+
+### 禁止事項
+
+- マジックナンバーの使用
+- any型の使用（理由なき場合）
+- ドキュメント参照のないコミット
+
 ### 参照ドキュメント
 
 - Git Workflow詳細: docs/05-operations/DEPLOYMENT.md (セクション1)
 - コーディング規約: docs/MASTER.md
+- 実装パターン: docs/PATTERNS.md
 - 自動化スクリプト: scripts/ai-workflow.sh
 ```
 
@@ -174,34 +188,17 @@ GitHub Copilotは直接的なGitワークフロー自動化機能は限定的で
 
 ### Cursor
 
-Cursorは `.cursorrules` ファイルでプロジェクト固有のルールを設定できます。
+CursorのAgentも `AGENTS.md` を読みます。Git Workflowなどの共通ルールは `AGENTS.md` に書き、`.cursorrules` には案内とCursor固有の指示だけを書きます。
 
 #### 基本設定
 
 **.cursorrulesファイル**
 
 ```
-# AI仕様駆動Git Workflow
+# Cursor 向けの案内
 
-## プロジェクト概要
-このプロジェクトは「AI Spec Driven Development」のドキュメント戦略テンプレートです。
-
-## Git Workflow
-- すべての作業はIssueから開始
-- ブランチ名: feature/{issue-number}-{description}
-- コミットメッセージ形式: <type>: <subject>
-  必ずドキュメント参照を含める（例: docs/MASTER.md:29）
-- PR作成時はscripts/ai-workflow.sh create-prを使用
-
-## 必須参照ドキュメント
-1. docs/MASTER.md - コーディング規約とプロジェクト識別情報
-2. docs/05-operations/DEPLOYMENT.md - Git Workflowの詳細
-3. docs/PATTERNS.md - 実装パターン
-
-## 禁止事項
-- マジックナンバーの使用
-- any型の使用（理由なき場合）
-- ドキュメント参照のないコミット
+共通ルールの正本は、プロジェクトルートの AGENTS.md です。作業を始める前に必ず読んでください。
+このファイルには Cursor 固有の指示だけを書きます。
 ```
 
 **詳細な設定方法**: [SETUP_CURSOR.md](../../SETUP_CURSOR.md)

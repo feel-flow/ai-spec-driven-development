@@ -38,7 +38,7 @@ updated: "2026-12-22"
    - プロジェクト名・ターゲットユーザー・主要機能（5 行以内で十分）
    - 採用済み技術スタック（言語・FW・DB）
    - 既知の禁止事項（Magic number 禁止 等の明確なルールがあれば追記）
-3. **AI ツールに参照させる**: 全ツール共通の入口である `AGENTS.md` に `MASTER.md を最初に読むこと` を 1 行追加。`CLAUDE.md` は作らない（あると Claude Code が `AGENTS.md` を読まなくなる）。`AGENTS.md` を読まない機能を使う場合だけ、`.github/copilot-instructions.md` などツール別のファイルにも同じ 1 行を書く。
+3. **AI ツールに参照させる**: 全ツール共通の入口である `AGENTS.md` に `MASTER.md を最初に読むこと` を 1 行追加。`CLAUDE.md` は作らない（あると Claude Code が `AGENTS.md` を読まなくなる）。既に `CLAUDE.md` がある場合は、内容を `AGENTS.md` へ移してから削除するか、`@AGENTS.md` の 1 行だけに置き換える。`AGENTS.md` を読まない機能を使う場合だけ、`.github/copilot-instructions.md` などツール別のファイルに `AGENTS.md` への案内を書く。
 
 ### 完了判定（Definition of Done）
 
