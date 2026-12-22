@@ -1,10 +1,10 @@
 ---
 id: frontmatter-guide
 title: Frontmatter ガイド - なぜ・どこで・何を書くか
-version: 1.7.2
+version: 1.8.0
 status: draft
 created: 2026-05-19
-updated: 2026-10-17
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags: [documentation, frontmatter, metadata, spec-kit, governance]
@@ -17,7 +17,7 @@ references:
   - scripts/sync-to-public.mjs
   - scripts/book-referenced-urls.json
   - mcp/src/utils.ts
-changeImpact: low
+changeImpact: medium
 visibility: public
 ---
 
@@ -431,14 +431,16 @@ frontmatter スキーマと検証 Node スクリプトは **AI ツール非依�
 
 frontmatter スキーマと検証 Node スクリプトは **4 ツール共通で機能する**: (a) frontmatter テキストを context として読み込む、(b) `scripts/validate-docs.mjs` / `build-spec-index.mjs` を npm 経由で実行する、(c) `changeImpact` / version bump 規律と SSOT 原則を遵守する、いずれもツール差はない。
 
-ツールごとに違うのは **「どのファイルでプロジェクト指示を書くか」** のみ。新規にツールを追加する場合は、下表のファイルを作成し、その先頭で `docs-template/MASTER.md` の読了を必須化するのが推奨パターン:
+プロジェクト指示は、全ツール共通の入口である `AGENTS.md` に書き、その先頭で `docs-template/MASTER.md` の読了を必須化するのが推奨パターン。ツールごとに違うのは **「そのツールだけの指示をどのファイルに書くか」** のみで、下表のファイルに共通ルールは複製しない:
 
-| AI ツール                | プロジェクト指示ファイル                                    |
-| ------------------------ | ----------------------------------------------------------- |
-| Claude Code              | `CLAUDE.md`                                                 |
-| Cursor                   | `.cursor/rules/*.mdc`（旧 `.cursorrules` も可、deprecated） |
-| GitHub Copilot           | `.github/copilot-instructions.md`                           |
-| Codex CLI / OpenAI Codex | `AGENTS.md`                                                 |
+| AI ツール                | 共通の指示                             | ツール固有の指示                                                                |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------- |
+| Claude Code              | `AGENTS.md`（v2.1.277 以降が直接読む） | `.claude/rules/`                                                                |
+| Cursor                   | `AGENTS.md`                            | `.cursor/rules/*.mdc`（旧 `.cursorrules` も可、deprecated）                     |
+| GitHub Copilot           | `AGENTS.md`（読まない機能がある）      | `.github/copilot-instructions.md`（例外として、コーディングルールの要点も書く） |
+| Codex CLI / OpenAI Codex | `AGENTS.md`                            | なし（`AGENTS.md` に書く）                                                      |
+
+`CLAUDE.md` は標準では作らない。作業ディレクトリかその上位にあると、Claude Code は既定の設定で `AGENTS.md` を読まなくなる。読み込みの条件と、直接読めない環境の互換策は [Claude Code セットアップ](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照。
 
 ### 7.2 実行環境別
 
@@ -484,6 +486,12 @@ frontmatter 管理（編集・検証・索引化）は Node スクリプトと�
 ---
 
 ## Changelog
+
+### [1.8.0] - 2026-12-22
+
+#### 変更
+
+- §7.1 のプロジェクト指示ファイルの表は、`AGENTS.md` を全ツール共通の入口とし、ツール固有の指示だけを分ける形に改めた。`CLAUDE.md` は標準では作らない旨を加えた（[Issue #637](https://github.com/feel-flow/ai-spec-driven-development/issues/637)）
 
 ### [1.7.2] - 2026-10-17
 

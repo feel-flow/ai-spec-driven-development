@@ -4,6 +4,12 @@
 
 このドキュメントでは、`.github/copilot-instructions.md`の作成方法を説明します。
 
+## AGENTS.md との関係
+
+全 AI ツール共通のルールは、唯一の入口である `AGENTS.md` に書きます（作り方は [Claude Code セットアップガイド](../../SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）。ルールの正本は `AGENTS.md` です。
+
+ただし、GitHub Copilot には `AGENTS.md` を読まない機能（GitHub.com の Chat や VS Code のコードレビューなど）があります（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）。そのため例外として、コーディングルールの要点を `.github/copilot-instructions.md` にも書きます。作業スタイルや Git Workflow は複製しません。
+
 ---
 
 ## 2-1: .githubフォルダの作成
@@ -25,7 +31,7 @@ mkdir -p .github
 
 | 方法                | 所要時間   | 適している場合                |
 | ------------------- | ---------- | ----------------------------- |
-| **A: AIプロンプト** | **5-10分** | MASTER.md作成済み、AI利用可能 |
+| **A: AIプロンプト** | **5-10分** | AGENTS.md作成済み、AI利用可能 |
 | B: テンプレート     | 15分       | 既存プロジェクトから流用      |
 | C: 手動作成         | 30分       | フルカスタマイズしたい        |
 
@@ -37,9 +43,9 @@ mkdir -p .github
 
 ### この方法が最適な場合
 
-- プロジェクトの `docs-template/MASTER.md` がすでに作成済み
+- プロジェクトの `AGENTS.md` と `docs-template/MASTER.md` がすでに作成済み
 - AIツール（Claude Code、GitHub Copilot Chat、Cursor）が使える
-- プロジェクト固有のルールを確実に反映したい
+- コーディングルールの要点を漏れなく反映したい
 
 ### 手順
 
@@ -53,7 +59,7 @@ mkdir -p .github
 
 以下のプロンプトをコピーして貼り付け：
 
-```
+````
 以下のプロジェクト情報に基づいて、GitHub Copilot用の .github/copilot-instructions.md を生成してください。
 
 # プロジェクト情報
@@ -61,11 +67,13 @@ mkdir -p .github
 - 技術スタック: [例: TypeScript, React, Node.js, PostgreSQL]
 - アーキテクチャ: [例: Clean Architecture, Microservices]
 
-# 必須制約（docs-template/MASTER.mdより）
-[ここに MASTER.md の「コード生成ルール」セクションをコピペ]
+# ルールの正本
+- 全AIツール共通のルール: プロジェクトルートの AGENTS.md
+- プロジェクト全体のルールと技術スタック: docs-template/MASTER.md
+[2 つのファイルを読めないAIツールでは、コーディングルールの部分をここに貼り付け]
 
-# プロジェクト固有のルール
-[あなたのプロジェクト固有のルールがあれば記入]
+# 要点に含めるプロジェクト固有のルール
+[AGENTS.md に書いたルールのうち、コード生成に必要なものを記入]
 例:
 - React: 関数コンポーネントのみ使用
 - 状態管理: Zustand使用
@@ -74,19 +82,18 @@ mkdir -p .github
 # 出力形式
 - Markdown形式で出力
 - セクション構成:
-  1. プロジェクト概要
-  2. 技術スタック
-  3. コード生成ルール
+  1. 必須参照（AGENTS.md と docs-template/MASTER.md）
+  2. プロジェクト概要と技術スタック
+  3. コーディングルールの要点
   4. 命名規則
-  5. 禁止事項
-  6. アーキテクチャパターン
-  7. セキュリティ要件
-  8. パフォーマンス目標
-  9. ドキュメント参照
-  10. コードレビューチェックリスト
+  5. コード生成ルール（生成前・生成中・生成後）
+  6. PRレビューのポリシー
+  7. ドキュメント参照
 
 # 制約
-- MASTER.mdの内容を必ず反映すること
+- ルールの正本は AGENTS.md であると冒頭に書くこと
+- ルールは要点だけを書き、詳細は AGENTS.md と MASTER.md を参照させること
+- 作業スタイルと Git Workflow は書かないこと
 - マジックナンバー禁止を明記
 - any型禁止を明記
 - エラーハンドリング（Result pattern）を明記
@@ -117,7 +124,7 @@ mkdir -p .github
 ```
 
 詳細は docs-template/MASTER.md の「情報不足時の必須確認プロトコル」を参照。
-```
+````
 
 #### 3. 生成された内容を保存
 
@@ -132,9 +139,11 @@ EOF
 
 - プロジェクト名が正しいか確認
 - 技術スタックが最新か確認
-- プロジェクト固有のルールが含まれているか確認
+- `AGENTS.md` への案内があり、ルールの内容が `AGENTS.md` と食い違っていないか確認
 
 ### プロンプトのカスタマイズ例
+
+次の例のようなプロジェクト固有のルールは、先に `AGENTS.md` へ書きます。そのうち、コード生成に必要なものだけをプロンプトの「要点に含めるプロジェクト固有のルール」に記入してください。
 
 #### Reactプロジェクトの場合
 
@@ -179,8 +188,7 @@ EOF
 ### 利点
 
 - 最速（5-10分）
-- MASTER.mdの内容を確実に反映
-- プロジェクト固有のルールを自動的に統合
+- `AGENTS.md` と `MASTER.md` のルールから要点を漏れなく抜き出せる
 - 一貫性のある記述
 
 ---
@@ -195,7 +203,11 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
    .github/copilot-instructions.md
 ```
 
-その後、プロジェクト固有の内容に書き換えてください。
+コピーしたファイルには、このリポジトリ自身の開発に使う内容も含まれます。次のように直してください。
+
+1. `AGENTS.md`（正本）を読む指示は残す
+2. プロジェクトの概要とコーディングルールの要点は、自分のプロジェクトの `AGENTS.md` に合わせて書き換える
+3. ASDD 2.0の適用境界、ワークフロー、ACE など、このリポジトリ固有の節は削除する
 
 ---
 
@@ -208,15 +220,17 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
 ```markdown
 # GitHub Copilot Instructions
 
-## 🚨 MANDATORY: Read MASTER.md First
+## 🚨 MANDATORY: Read AGENTS.md and MASTER.md First
 
-Before generating any code suggestions, you MUST read and understand `docs-template/MASTER.md`.
+Before generating any code suggestions, you MUST read and understand `AGENTS.md` and `docs-template/MASTER.md`.
+
+`AGENTS.md` is the source of truth for the rules shared by all AI tools. This file only summarizes the coding rules, because some Copilot features do not read `AGENTS.md`.
 
 ## Project Context
 
 [ここにプロジェクトの概要を記入]
 
-## Key Constraints from MASTER.md
+## Key Constraints (Summary)
 
 ### Type Safety
 
@@ -268,6 +282,7 @@ Before generating any code suggestions, you MUST read and understand `docs-templ
 
 ## Document References
 
+- `AGENTS.md` - Rules shared by all AI tools (source of truth)
 - `docs-template/MASTER.md` - Project overview and rules
 - `docs-template/01-context/PROJECT.md` - Business requirements
 - `docs-template/02-design/ARCHITECTURE.md` - Technical architecture
@@ -276,7 +291,7 @@ Before generating any code suggestions, you MUST read and understand `docs-templ
 
 ## Code Review Checklist
 
-- [ ] MASTER.md rules followed
+- [ ] AGENTS.md and MASTER.md rules followed
 - [ ] No magic numbers/hardcoded values
 - [ ] Type safety ensured
 - [ ] Error handling implemented
@@ -287,34 +302,47 @@ Before generating any code suggestions, you MUST read and understand `docs-templ
 
 ---
 
-## 2-3: MASTER.md統合（重要）
+## 2-3: 書く内容の選び方（重要）
 
-### MASTER.mdからコピーすべき内容
+### 要点として書く内容
 
-1. **Project Context**
-   - `docs-template/MASTER.md` の「プロジェクト概要」セクション
+1. **必須参照**
+   - `AGENTS.md` と `docs-template/MASTER.md` を読む指示
 
-2. **Architecture Patterns**
-   - `docs-template/MASTER.md` の「アーキテクチャパターン」セクション
+2. **プロジェクトの概要**
+   - 目的、技術スタック、アーキテクチャパターンの名前
 
-3. **コード生成ルール**
+3. **コーディングルールの要点**
    - 型安全性のルール
    - マジックナンバー禁止
+   - 命名規則
    - エラーハンドリングパターン
    - テストカバレッジ目標
 
-### 統合例
+4. **PRレビューのポリシー**
+   - レビューで確認する項目
+
+### `AGENTS.md` だけに書く内容
+
+- 作業スタイル、Git Workflow、スコープ外の問題の扱い
+- ルールの詳しい説明とコード例
+
+ルールを変えるときは、先に `AGENTS.md` を直します。要点に影響する場合だけ、`copilot-instructions.md` も同じ変更で直してください。
+
+### 要点の記載例
 
 ```markdown
-## Key Constraints from MASTER.md
+## Key Constraints (Summary)
 
-### Type Safety (from MASTER.md)
+ルールの正本は AGENTS.md。ここにはコーディングルールの要点だけを書く。
+
+### Type Safety
 
 - TypeScript strict mode必須
 - any型禁止（unknownまたは適切な型を使用）
 - 全ての変数・関数・APIレスポンスに明示的な型定義
 
-### Magic Number Prohibition (from MASTER.md)
+### Magic Number Prohibition
 
 - マジックナンバー・ハードコード値禁止
 - 全ての意味のある値は名前付き定数に抽出
@@ -326,11 +354,14 @@ Before generating any code suggestions, you MUST read and understand `docs-templ
 
 ## AIプロンプトを使った高度なカスタマイズ
 
+ルールを増やすときは、先に `AGENTS.md` へ書き、コード生成に必要な要点だけを `copilot-instructions.md` にも書きます。
+
 ### 1. 既存コードベースから学習させる
 
 ```
 以下の既存コードベースの特徴を分析して、
-.github/copilot-instructions.md に追加すべきプロジェクト固有のルールを提案してください。
+AGENTS.md に追加すべきプロジェクト固有のルールを提案してください。
+あわせて、そのうち .github/copilot-instructions.md にも書くべき要点を挙げてください。
 
 # 分析対象
 [ここに主要なファイルのコードを貼り付け]
@@ -343,21 +374,22 @@ Before generating any code suggestions, you MUST read and understand `docs-templ
 - ファイル構造の規則
 
 # 出力形式
-Markdown形式で、copilot-instructions.mdに追加すべきルールとして出力してください。
+Markdown形式で、「AGENTS.md に追加するルール」と「copilot-instructions.md に書く要点」に分けて出力してください。
 ```
 
-### 2. チーム規約を自動変換
+### 2. チーム規約から要点を抜き出す
 
 ```
-以下のチームコーディング規約を、
-GitHub Copilot用の.github/copilot-instructions.mdに変換してください。
+以下のチームコーディング規約は AGENTS.md に書いてあります。
+GitHub Copilot用の .github/copilot-instructions.md に書く要点を抜き出してください。
 
 # チームコーディング規約
 [ここにチームの既存のコーディング規約を貼り付け]
 
 # 要件
-- GitHub Copilotが理解しやすい形式に変換
-- 具体的なコード例を追加
+- コード生成とコードレビューに必要なルールだけを選ぶ
+- 作業スタイルと Git Workflow は含めない
+- 1 ルール 1 行で書き、詳細は AGENTS.md を参照させる
 - 禁止事項は明確に❌マークで示す
 - 推奨事項は✅マークで示す
 ```
@@ -366,7 +398,8 @@ GitHub Copilot用の.github/copilot-instructions.mdに変換してください�
 
 ```
 以下の技術スタックに最適化された、
-.github/copilot-instructions.mdの「プロジェクト固有のルール」セクションを生成してください。
+AGENTS.md の「プロジェクト固有のルール」セクションを生成してください。
+あわせて、.github/copilot-instructions.md にも書くべき要点を挙げてください。
 
 # 技術スタック
 - フロントエンド: [例: React 18, TypeScript, Tailwind CSS]
@@ -393,27 +426,27 @@ A: 必ず以下を確認してください：
 
 - プロジェクト名が正しいか
 - 技術スタックのバージョンが最新か
-- MASTER.mdの内容と矛盾がないか
-- チーム独自のルールが含まれているか
+- `AGENTS.md` と `MASTER.md` の内容と矛盾がないか
+- `AGENTS.md` への案内が含まれているか
 
 ### Q: 既存のcopilot-instructions.mdを更新したい場合は？
 
-A: 以下のプロンプトを使用：
+A: 先に `AGENTS.md` のルールを更新し、要点に影響する場合だけ以下のプロンプトを使用：
 
 ```
-以下の既存の.github/copilot-instructions.mdを、
-新しい要件に基づいて更新してください。
+以下の既存の .github/copilot-instructions.md は、AGENTS.md の変更に追いついていません。
+要点を AGENTS.md に合わせて更新してください。
 
 # 既存の内容
 [現在のcopilot-instructions.mdの内容]
 
-# 追加・変更する要件
-[新しい要件や変更内容]
+# AGENTS.md の変更内容
+[追加・変更したルール]
 
 # 更新方針
-- 既存のルールは維持
-- 矛盾する部分は新しい要件を優先
-- 重複を避ける
+- 変更に関係しない要点は維持
+- 矛盾する部分は AGENTS.md を優先
+- 要点だけを書き、詳細は AGENTS.md を参照させる
 ```
 
 ### Q: 複数のAIツールでプロンプトを試したい場合は？
@@ -433,9 +466,9 @@ A: 各ツールで試して、最も良い結果を選択：
 
 - [ ] `.github/copilot-instructions.md` を作成完了
 - [ ] プロジェクト固有の情報を記入完了
-- [ ] MASTER.mdの内容が反映されているか確認完了
-- [ ] 技術スタックのルールが含まれている
-- [ ] コード生成ルールが明記されている
+- [ ] `AGENTS.md`（正本）と `MASTER.md` への案内がある
+- [ ] コーディングルールの要点が `AGENTS.md` と食い違っていない
+- [ ] 作業スタイルと Git Workflow を複製していない
 
 ---
 

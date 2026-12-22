@@ -1,10 +1,10 @@
 ---
 id: practical-guide-ai-spec-driven-development
 title: 実践ガイド - AI Spec Driven Development
-version: 1.0.1
+version: 1.1.0
 status: active
 created: 2025-11-07
-updated: 2026-09-08
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags: [ai, documentation, development, practical-guide]
@@ -12,7 +12,7 @@ references:
   - docs/AI_SPEC_DRIVEN_DEVELOPMENT.md
   - docs/DEEP_DIVE.md
   - docs/AI_CONFIG_BEST_PRACTICES.md
-changeImpact: low
+changeImpact: medium
 visibility: public
 ---
 
@@ -24,7 +24,7 @@ visibility: public
 >
 > - [概念と実践](AI_SPEC_DRIVEN_DEVELOPMENT.md) - AI Spec Driven Developmentのコアコンセプト
 > - [深掘り](DEEP_DIVE.md) - 理論的背景と詳細な分析
-> - [AIツール設定ファイルのベストプラクティス](AI_CONFIG_BEST_PRACTICES.md) - CLAUDE.md / AGENTS.md / copilot-instructions.md / .cursorrules 横断ガイド
+> - [AIツール設定ファイルのベストプラクティス](AI_CONFIG_BEST_PRACTICES.md) - 共通入口の AGENTS.md と、copilot-instructions.md / .cursorrules の横断ガイド
 
 ## 目次
 
@@ -793,7 +793,7 @@ AI仕様駆動開発では、Claude Code と GitHub Copilot の両方でレビ�
 
 ## 7. AIツール設定ファイルのベストプラクティス
 
-AIツール設定ファイル（CLAUDE.md、AGENTS.md、copilot-instructions.md、.cursorrules）には、コーディング規約だけでなく **運用プロセス全体のルール** を記載することで、AIの作業品質が大幅に向上します。
+全 AI ツール共通の入口である `AGENTS.md` には、コーディング規約だけでなく **運用プロセス全体のルール** を記載することで、AIの作業品質が大幅に向上します。
 
 実プロダクト開発の経験から特に効果が高いのは以下の実践です:
 
@@ -803,11 +803,15 @@ AIツール設定ファイル（CLAUDE.md、AGENTS.md、copilot-instructions.md�
 - **スコープ外問題の取り扱い** — 発見した問題の即Issue作成ルール
 - **Automated Hooks情報** — Git hookやCIの存在をAIに伝える
 
-これらのベストプラクティスは、CLAUDE.mdだけでなくAGENTS.mdやcopilot-instructions.mdにも同様に適用できます。
+これらの共通ルールは `AGENTS.md` だけに書き、ツール別のファイルへ複製しません。`.cursorrules` には `AGENTS.md` への案内と Cursor 固有の指示だけを書きます。`copilot-instructions.md` は例外で、`AGENTS.md` を読まない Copilot の機能があるため、コーディングルールの要点も書きます。`CLAUDE.md` は、`AGENTS.md` を直接読めない環境の互換策としてだけ使います。
 
 詳細は [AIツール設定ファイルのベストプラクティス](AI_CONFIG_BEST_PRACTICES.md) を参照してください。
 
 ## Changelog（2.0移行案内）
+
+### [1.1.0] - 2026-12-22
+
+- 変更: §7 の設定ファイルの説明は、`AGENTS.md` を全 AI ツール共通の唯一の入口とする方針に合わせた（Issue #637）。
 
 ### [1.0.1] - 2026-09-08
 

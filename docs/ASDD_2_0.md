@@ -1,16 +1,16 @@
 ---
 id: asdd-2-0
 title: AI仕様駆動開発2.0 標準仕様
-version: 2.0.0
+version: 2.1.0
 status: active
 created: 2026-09-08
-updated: 2026-10-18
+updated: 2026-12-22
 owner: feel-flow
 tags: [asdd, standard, dialogue, citizen-development]
 references:
   - docs/ASDD_2_0_CONFORMANCE.md
   - docs/ASDD_2_0_MIGRATION.md
-changeImpact: high
+changeImpact: medium
 visibility: public
 ---
 
@@ -125,7 +125,9 @@ SBOMは継続運用・外部公開で採用を検討する推奨候補とし、P
 
 再設定では、管理対象の手編集と生成差分を照合し、衝突を提示する。無条件の上書き・削除を行わず、途中中断から再開しても合意・手編集を失わない。未知・不正な設定を既定値として黙って読み替えない。2.0設定のない既存プロジェクトは、明示的に移行するまで従来動作を維持する。ただし、`.asdd/config.json` がなく生成管理情報（`.asdd/managed.json` または `.asdd/apply.lock`）だけが残る状態は設定なしではない。移行の中断か取り消し漏れとして不正設定に扱い、従来動作にも無効扱いにも推測で倒さない（ff-dev-toolkit v0.155.0 以降の挙動、旧版との違いと復旧は [移行ガイド §4](ASDD_2_0_MIGRATION.md#4-日常利用再設定復旧)）。
 
-`CLAUDE.md`・`AGENTS.md` は共通文書への薄い入口とし、ツール固有設定だけを分離する。必要なHook・スクリプト・CIだけを配置し、ホストが対応しない機能を有効化済みと報告しない。スキルは公式のプラグイン導入を使い、`SKILL.md` の複製・ミラーで配布しない。
+AIツールの入口ファイルは共通文書への薄い入口とし、ツール固有設定だけを分離する。標準の入口として、全AIツール共通の `AGENTS.md` 1ファイルを推奨する。Claude Codeの既定の設定では、`CLAUDE.md` があると `AGENTS.md` が読まれない。そのため `CLAUDE.md` は、`AGENTS.md` を直接読めない環境の互換策として、`@AGENTS.md` の1行だけを書いて置くことを推奨する（[読み込みの条件と互換策](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)）。`CLAUDE.md` と `AGENTS.md` の両方を薄い入口として置く従来の構成も引き続き認める。その場合は、`CLAUDE.md` に `@AGENTS.md` の行を加え、`AGENTS.md` も読み込ませることを推奨する。
+
+必要なHook・スクリプト・CIだけを配置し、ホストが対応しない機能を有効化済みと報告しない。スキルは公式のプラグイン導入を使い、`SKILL.md` の複製・ミラーで配布しない。
 
 ## 5. 市民開発の日常利用
 
@@ -154,6 +156,10 @@ SBOMは継続運用・外部公開で採用を検討する推奨候補とし、P
 2.0の公開方法論は本リポジトリ、スキル・生成処理・配布テンプレートは `feelflow-plugins`、公開プラグインは `ff-dev-toolkit` への一方向同期、書籍原稿は `ai-books` を正本とする。同一内容を各リポジトリで独立改訂しない。公開側で編集する標準・案内は [編集元の限定リスト](../scripts/public-owned-docs.json) で保護し、他の同期元で上書きしない。非公開の詳細知見・事例は別管理を維持する。直接利用用テンプレートの同期は [Issue #525](https://github.com/feel-flow/ai-spec-driven-development/issues/525) で追跡する。
 
 ## Changelog
+
+### [2.1.0] - 2026-12-22
+
+- 変更: §4 の入口ファイルについて、全AIツール共通の `AGENTS.md` 1ファイルを標準の入口として推奨し、`CLAUDE.md` は互換策と位置づけた。`CLAUDE.md` と `AGENTS.md` の両方を薄い入口として置く従来の構成も引き続き認めるため、既存の利用先の適合は変わらない（#637）。
 
 ### [2.0.0] - 2026-10-18
 

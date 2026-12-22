@@ -224,7 +224,7 @@ private/
 **対処法**:
 
 1. `.github/copilot-instructions.md`の内容を確認
-   - MASTER.mdへの参照が明記されているか
+   - `AGENTS.md` と `MASTER.md` への参照が明記されているか
    - パスが正しいか
 2. Copilot Chatで明示的に指示
 
@@ -251,7 +251,7 @@ private/
    - 関数名、引数、戻り値、処理内容を明記
 2. Copilot Chatを使用（より詳細な指示が可能）
 3. `.copilotignore`で不要なファイルを除外
-4. `.github/copilot-instructions.md`を更新
+4. `AGENTS.md` のルールを見直し、要点を `.github/copilot-instructions.md` にも反映
 
 ---
 

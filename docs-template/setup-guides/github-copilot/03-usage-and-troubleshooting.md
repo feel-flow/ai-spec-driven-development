@@ -192,8 +192,8 @@ private/
 ### 6-1: リポジトリにコミット
 
 ```bash
-# .githubフォルダをコミット
-git add .github/ .vscode/
+# 共通ルールの正本（AGENTS.md）と .githubフォルダをコミット
+git add AGENTS.md .github/ .vscode/
 git commit -m "Add GitHub Copilot instructions and VS Code settings"
 git push
 ```
@@ -210,9 +210,10 @@ git push
 
 ### 必須設定
 
-1. `.github/copilot-instructions.md` を確認
-2. `docs-template/MASTER.md` を必ず参照
-3. コード生成時はプロジェクトのルールを遵守
+1. `AGENTS.md`（全 AI ツール共通のルールの正本）を確認
+2. `.github/copilot-instructions.md`（ルールの要点）を確認
+3. `docs-template/MASTER.md` を必ず参照
+4. コード生成時はプロジェクトのルールを遵守
 
 ### ドキュメント
 
@@ -221,7 +222,8 @@ git push
 
 ### 6-3: チームメンバーへの共有ポイント
 
-- `.github/copilot-instructions.md` の存在と役割
+- ルールの正本は `AGENTS.md` で、変更は先に `AGENTS.md` へ入れること
+- `.github/copilot-instructions.md` の役割（`AGENTS.md` を読まない Copilot の機能に、ルールの要点を伝える）
 - `docs-template/MASTER.md` の重要性
 - プロジェクト固有のコーディングルール
 - Copilot Chatでの明示的な指示方法
@@ -272,8 +274,9 @@ git push
 **手順**:
 
 1. **`.github/copilot-instructions.md` の内容を確認**
-   - パスが正しいか（`docs-template/MASTER.md`）
-   - MASTER.mdへの参照が明記されているか
+   - パスが正しいか（`AGENTS.md`、`docs-template/MASTER.md`）
+   - `AGENTS.md` と `MASTER.md` への参照が明記されているか
+   - 要点が `AGENTS.md` の内容と食い違っていないか
 
 2. **Copilot Chatで明示的に指示**
 
@@ -323,10 +326,10 @@ git push
 
 2. **TESTING.mdを参照させる**
    - テスト生成時のルールを明確化
-   - `.github/copilot-instructions.md`にテスト要件を追記
+   - `AGENTS.md` にテスト要件を追記し、要点を `.github/copilot-instructions.md` にも反映
 
-3. **定期的にcopilot-instructions.mdを更新**
-   - プロジェクトの進化に合わせて更新
+3. **copilot-instructions.md を `AGENTS.md` に合わせて更新**
+   - ルールは先に `AGENTS.md` を更新し、要点に影響する場合に反映
    - AIプロンプトで更新作業を自動化
 
 4. **チームで知見を共有**
