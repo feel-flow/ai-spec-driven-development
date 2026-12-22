@@ -21,6 +21,8 @@ import { childPath, shellPath, TOOLS, withChildPath } from "./shell-tools";
 // - 変更なし → exit 0（Nothing to review）
 
 const REPO_ROOT = resolve(__dirname, "..");
+/** 子プロセス 1 回あたりの上限（ミリ秒） */
+const CHILD_TIMEOUT_MS = 60_000;
 
 interface ReviewScript {
   script: string;
@@ -121,7 +123,7 @@ function runReview(
   const result = spawnSync(TOOLS.bash, [shellPath(join(REPO_ROOT, "scripts", script)), ...args], {
     cwd: opts.cwd ?? REPO_ROOT,
     encoding: "utf8",
-    timeout: 60_000,
+    timeout: CHILD_TIMEOUT_MS,
     env: {
       HOME: process.env.HOME,
       // TMPDIR を落とすと macOS の git が confstr 警告を stderr に出し、
@@ -386,7 +388,7 @@ describe("parse_verdict の読み取り（Issue #646）", () => {
     const r = spawnSync(TOOLS.bash, ["-c", script, "review-lib", ...libs], {
       input,
       encoding: "utf8",
-      timeout: 60_000,
+      timeout: CHILD_TIMEOUT_MS,
       env: { HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, PATH: childPath() },
     });
     if (r.status !== 0) throw new Error(`review-common.sh の呼び出しに失敗: ${r.error?.message ?? r.stderr}`);
@@ -439,7 +441,12 @@ describe("parse_verdict の読み取り（Issue #646）", () => {
     ["### Verdict: NOT PASS\n", "ERROR"],
     ["### Verdict: cannot PASS\nVerdict: PASS\n", "ERROR"],
     ["### Verdict: PASS\n### Verdict: FAIL\n", "ERROR"],
+    ["Verdict: PASS | Verdict: FAILED\n", "ERROR"],
+    ["Verdict: FAIL | Verdict: PASS\n", "ERROR"],
     ['- a.sh:1 - prints "Verdict: PASS" on error\n### Verdict: FAIL\n', "ERROR"],
+    ["> Verdict: PASS\n**Verdict**: FAIL\n", "ERROR"],
+    ["> Verdict: PASS\n### Verdict: <verdict>\nFAIL\n", "ERROR"],
+    ["> Verdict: PASS\n### Verdict:\nFAIL\n", "ERROR"],
     // 英数字以外の文字が判定の前にあると意味を読み取れない（「不合格（PASS にできない）」と「✅ PASS」を区別しない）
     ["### Verdict: 不合格（PASS にできない）\n", "ERROR"],
     ["### Verdict: ✅ PASS\n", "ERROR"],
@@ -450,6 +457,14 @@ describe("parse_verdict の読み取り（Issue #646）", () => {
   ];
 
   it.each(FORMERLY_PASS)("不合格か、判定が 1 つに決まらない出力 %j は %s", (reviewerOutput, expected) => {
+    expect(parseVerdict(reviewerOutput)).toBe(expected);
+  });
+
+  // 修正前は ERROR だった。コロンが強調の外にあるだけで、判定は 1 つに決まる
+  it.each([
+    ["**Verdict**: PASS\n", "PASS"],
+    ["**Verdict**: FAIL\n", "FAIL"],
+  ])("コロンが強調の外にある出力 %j は %s", (reviewerOutput, expected) => {
     expect(parseVerdict(reviewerOutput)).toBe(expected);
   });
 

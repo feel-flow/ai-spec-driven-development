@@ -315,29 +315,25 @@ display_results() {
     return 0
 }
 
-# Read the verdict from reviewer output and print PASS, FAIL or ERROR.
+# レビュアーの出力から判定を読み取り、PASS / FAIL / ERROR のどれかを表示する。
 #
-# The first word after "Verdict:" decides, so words later in the line
-# ("FAIL (cannot PASS)", "FAIL - password is hardcoded") do not count as a pass.
-# PASS is printed only when every readable verdict line says PASS. Anything that does not
-# settle on one verdict is ERROR: the copied template "PASS or FAIL", "NOT PASS",
-# or PASS and FAIL on separate lines.
-# LC_ALL=C: reviewer output may contain bytes that are invalid in the current locale.
+# 「Verdict:」の直後の最初の語だけで決める。行全体から PASS を探すと
+# 「FAIL (cannot PASS)」や「FAIL - password is hardcoded」まで合格になるため（Issue #646）。
+# PASS にするのは、出力中のすべての「Verdict:」が PASS と読めたときだけ。
+# 「PASS or FAIL」「NOT PASS」「<verdict>」のように読めないものや、PASS と FAIL の混在は ERROR にする。
+# LC_ALL=C は、出力に不正なバイトが混じっても awk が止まらないようにするため。
 _read_verdict() {
     LC_ALL=C awk '
         {
-            line = tolower($0)
-            if (!match(line, /verdict:/)) next
-            rest = substr(line, RSTART + RLENGTH)
-            sub(/^[ \t*_`<[(]+/, "", rest)
+            rest = tolower($0)
+            while (match(rest, /verdict[*_`]*:/)) {
+                rest = substr(rest, RSTART + RLENGTH)
+                sub(/^[ \t*_`<[(]+/, "", rest)
 
-            if (rest ~ /^fail(ed)?([^a-z0-9]|$)/) {
-                fail = 1
-            } else if (rest ~ /^pass(ed)?([^a-z0-9]|$)/) {
-                if (rest ~ /[^a-z0-9]fail([^a-z0-9]|$)/) unclear = 1
-                else pass = 1
-            } else if (rest ~ /(^|[^a-z0-9])(pass|fail)(ed)?([^a-z0-9]|$)/) {
-                unclear = 1
+                if (rest ~ /^fail(ed)?([^a-z0-9]|$)/) fail = 1
+                else if (rest ~ /[^a-z0-9]fail([^a-z0-9]|$)/) unclear = 1
+                else if (rest ~ /^pass(ed)?([^a-z0-9]|$)/) pass = 1
+                else unclear = 1
             }
         }
         END {
