@@ -213,7 +213,7 @@ PRマージ後のブランチ切り替え忘れを防止するため、Claude Co
 
 ### 主な機能
 
-1. **リモートブランチ削除チェック**: 一度 push したブランチがリモートから消えている場合に、PRマージ済みの可能性を警告（push 前のブランチでは警告しない）
+1. **リモートブランチ削除チェック**: 一度 push したブランチがリモートから消えている場合に、PRマージ済みの可能性を警告（push 前のブランチでは警告しない。確実に検出するには `git push -u` で push する）
 2. **コミット遅延チェック**: mainブランチより大幅に遅れている場合に警告
 
 ### スクリプト配置場所
@@ -242,7 +242,8 @@ chmod +x .claude/hooks/check-branch-status.sh
           {
             "type": "command",
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
-            "args": []
+            "args": [],
+            "timeout": 10
           }
         ]
       }

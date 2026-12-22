@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gitFixtureEnv } from "./git-fixture-env";
-import { TOOLS } from "./shell-tools";
+import { shellPath, TOOLS, withChildPath } from "./shell-tools";
 
 // .claude/hooks/check-branch-status.sh（SessionStart hook）の回帰テスト（Issue #647）。
 // 警告は `git branch -d` を勧めるので、出してよいのは「一度 push したブランチがリモートから消えた」ときだけ。
@@ -44,11 +44,15 @@ function makeFixture(): Fixture {
   git("commit", "-q", "--allow-empty", "-m", "init");
   git("remote", "add", "origin", remote);
   git("push", "-q", "-u", "origin", "develop");
+  git("remote", "set-head", "origin", "develop"); // clone と同じく origin/HEAD を持たせる
   const runHook: Fixture["runHook"] = (env = {}) => {
-    const r = spawnSync(TOOLS.bash, [HOOK], {
+    const r = spawnSync(TOOLS.bash, [shellPath(HOOK)], {
       cwd: work,
       encoding: "utf8",
-      env: gitFixtureEnv(env),
+      // hook の設定用の環境変数を開発者のシェルから受け継がない
+      env: withChildPath(
+        gitFixtureEnv({ MAIN_BRANCH: undefined, BEHIND_THRESHOLD: undefined, ...env }),
+      ),
     });
     return { status: r.status, stdout: r.stdout };
   };
@@ -58,6 +62,23 @@ function makeFixture(): Fixture {
 /** リモート側で直接消す（GitHub がマージ時に head を消すのと同じく、手元の追跡 ref は残る） */
 function deleteOnRemote(f: Fixture, branch: string): void {
   f.git("--git-dir", f.remote, "update-ref", "-d", `refs/heads/${branch}`);
+}
+
+/** develop を 2 コミット進めて元の位置へ戻る。BEHIND_BY_ONE を渡した hook は遅れを案内する */
+function advanceDevelop(f: Fixture, returnTo: readonly string[]): void {
+  f.git("switch", "-q", "develop");
+  f.git("commit", "-q", "--allow-empty", "-m", "ahead 1");
+  f.git("commit", "-q", "--allow-empty", "-m", "ahead 2");
+  f.git("push", "-q", "origin", "develop");
+  f.git("switch", "-q", ...returnTo);
+}
+
+const BEHIND_BY_ONE = { BEHIND_THRESHOLD: "1" };
+
+function expectBehindNoticeOnly(result: ReturnType<Fixture["runHook"]>): void {
+  expect(result.stdout).toContain("2 コミット遅れています");
+  expect(result.stdout).not.toContain("git branch -d");
+  expect(result.status).toBe(0);
 }
 
 function expectSilent(result: ReturnType<Fixture["runHook"]>): void {
@@ -100,10 +121,11 @@ describe("check-branch-status.sh: 警告しない", () => {
     expectSilent(f.runHook());
   });
 
-  it("detached HEAD", () => {
+  // develop を進めておかないと、detached HEAD を抜ける処理が無くても偶然何も出力しない
+  it("detached HEAD（develop から遅れていても何もしない）", () => {
     const f = makeFixture();
-    f.git("switch", "-q", "--detach");
-    expectSilent(f.runHook());
+    advanceDevelop(f, ["--detach", "develop~2"]);
+    expectSilent(f.runHook(BEHIND_BY_ONE));
   });
 
   it("push 済みのブランチで、リモートに接続できない", () => {
@@ -153,14 +175,16 @@ describe("check-branch-status.sh: 警告する", () => {
   it("未 push のブランチでも、develop から閾値を超えて遅れたら案内する", () => {
     const f = makeFixture();
     f.git("switch", "-q", "-c", BRANCH, "--no-track");
-    f.git("switch", "-q", "develop");
-    f.git("commit", "-q", "--allow-empty", "-m", "ahead 1");
-    f.git("commit", "-q", "--allow-empty", "-m", "ahead 2");
-    f.git("push", "-q", "origin", "develop");
-    f.git("switch", "-q", BRANCH);
-    const r = f.runHook({ BEHIND_THRESHOLD: "1" });
-    expect(r.stdout).toContain("2 コミット遅れています");
-    expect(r.stdout).not.toContain("git branch -d");
-    expect(r.status).toBe(0);
+    advanceDevelop(f, [BRANCH]);
+    expectBehindNoticeOnly(f.runHook(BEHIND_BY_ONE));
+  });
+
+  it("リモートに接続できなくても、手元の情報で遅れだけを案内する（マージ済みとは言わない）", () => {
+    const f = makeFixture();
+    f.git("switch", "-q", "-c", BRANCH);
+    f.git("push", "-q", "-u", "origin", BRANCH);
+    advanceDevelop(f, [BRANCH]);
+    f.git("remote", "set-url", "origin", join(f.work, "no-such-remote.git"));
+    expectBehindNoticeOnly(f.runHook(BEHIND_BY_ONE));
   });
 });

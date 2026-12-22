@@ -616,7 +616,7 @@ scripts/
 
 1. **真のセッション分離**: 各スキルが独立した `copilot -p` プロセスで実行。コンテキスト汚染ゼロ
 2. **並列実行**: 5レビュアーのスクリプトは常に並列で実行する。`multi-agent.sh` も既定で並列実行し、`--sequential` で順次実行に切り替えられる
-3. **マルチCLI統一**: `scripts/multi-agent.sh` が5つのCLI（Claude/Codex/Copilot/Gemini/Cursor）を統一的にオーケストレーション（Copilot は従量課金のため、`--cli copilot-cli` を付けたときだけ実行する）
+3. **マルチCLI統一**: `scripts/multi-agent.sh` が5つのCLI（Claude/Codex/Copilot/Gemini/Cursor）を統一的にオーケストレーション（Copilot は従量課金のため、`--task review` では `--cli copilot-cli` を付けたときだけ実行する）
 4. **公式 Agent Skills 形式**: `.github/skills/*/SKILL.md` は Copilot CLI、Copilot coding agent、VS Code Insiders で共通利用可能
 5. **フォールバック**: Copilot CLI が利用不可の場合、従来の動的 `read_file` 読み込みにフォールバック
 

@@ -383,7 +383,8 @@ PRマージ後のブランチ切り替え忘れを防ぐため、SessionStart ho
           {
             "type": "command",
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-branch-status.sh",
-            "args": []
+            "args": [],
+            "timeout": 10
           }
         ]
       }
@@ -402,12 +403,17 @@ main_branch="develop"
 ls_remote_no_match=2 # git ls-remote --exit-code が「一致する ref がない」ときに返す値
 
 # detached HEAD と main_branch では何もしない
-current_branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+current_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
 [ "$current_branch" = "$main_branch" ] && exit 0
 
-# upstream が同じ名前のリモートブランチを指すとき（git push -u した後）だけ調べる
-[ "$(git config "branch.$current_branch.merge")" = "refs/heads/$current_branch" ] || exit 0
-remote=$(git config "branch.$current_branch.remote")
+# 一度 push したブランチだけ調べる（upstream が同じ名前のリモートブランチを指すか、追跡 ref が残っている）
+if [ "$(git config "branch.$current_branch.merge")" = "refs/heads/$current_branch" ]; then
+  remote=$(git config "branch.$current_branch.remote")
+elif git show-ref --verify --quiet "refs/remotes/origin/$current_branch"; then
+  remote="origin"
+else
+  exit 0
+fi
 
 # push したブランチがリモートから消えていれば、マージ済みの可能性がある
 git ls-remote --exit-code --heads "$remote" "refs/heads/$current_branch" >/dev/null 2>&1
