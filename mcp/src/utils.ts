@@ -2,41 +2,25 @@
  * Pure utility functions for the MCP server.
  * Extracted for testability — no side effects, no file I/O.
  */
-import { MAX_BLOCK_INDENT, MAX_LIST_NUMBER_DIGITS, MIN_FENCE_LENGTH } from './constants.js';
+import MarkdownIt from 'markdown-it';
 import { SectionIndexEntry, Glossary } from './types.js';
 
-/** コードブロックの開始・終了の行。1: 記号、2: 残り */
-const FENCE_LINE = new RegExp(`^ {0,${MAX_BLOCK_INDENT}}(\`{${MIN_FENCE_LENGTH},}|~{${MIN_FENCE_LENGTH},})(.*)$`);
-
-/** リスト項目の開始行。一致した長さが、項目の本文が始まる桁になる */
-const LIST_ITEM = new RegExp(`^ {0,${MAX_BLOCK_INDENT}}(?:[-*+]|\\d{1,${MAX_LIST_NUMBER_DIGITS}}[.)])(?: +|$)`);
+// 見出しの行番号だけが要るので、ブロックの解析だけを使う。
+// 改行をそろえる normalize も外す。単独の CR まで改行に数えるので、splitSections の行番号とずれる。
+// html: true は HTML の出力ではなく、コメントなどの HTML ブロックの中を見出しやコードブロックと読まないための指定。
+const blockParser = new MarkdownIt({ html: true });
+blockParser.core.ruler.enableOnly(['block']);
 
 /**
- * レベル 2 の見出しの行番号を返す。コードブロックの中の「## 」は含めない。
- * 行頭の「## 」はリスト項目を必ず終わらせるので、項目の中は読み飛ばし、項目の外のコードブロックだけを追う。
- * 次のどれかの直後に、空白 2〜3 個で字下げしたコードブロックが続くと、見出しを落とすことがある:
- * 空白入りの区切り線（`* * *`）、段落のすぐ下の `-` だけの行（どちらもリスト項目とみなす）、
- * 字下げせずに続けたリスト項目の段落（項目の終わりとみなす）。
+ * レベル 2 の見出しのうち、行頭の「## 」で始まるものの行番号を返す。
+ * コードブロックやリスト項目の範囲は CommonMark の規則で決まり、正規表現では追いきれないので markdown-it に任せる。
  */
-const findHeadingLines = (lines: string[]): Set<number> => {
-  const headings = new Set<number>();
-  let fence: string | null = null; // 開いているコードブロックの開始記号
-  let itemIndent = 0; // 読み飛ばしているリスト項目の本文が始まる桁。項目の外なら 0
-  lines.forEach((line, i) => {
-    const [, marker = '', rest = ''] = line.match(FENCE_LINE) ?? [];
-    if (fence) {
-      if (marker[0] === fence[0] && marker.length >= fence.length && !rest.trim()) fence = null;
-      return;
-    }
-    if (itemIndent && (!line.trim() || line.search(/\S/) >= itemIndent)) return;
-    itemIndent = line.match(LIST_ITEM)?.[0].length ?? 0;
-    if (itemIndent) return;
-    // ` の開始行には、後ろに ` を書けない（```x``` は文中のコード）
-    if (marker && !(marker[0] === '`' && rest.includes('`'))) fence = marker;
-    else if (line.startsWith('## ')) headings.add(i);
-  });
-  return headings;
-};
+const findHeadingLines = (lines: string[]): Set<number> => new Set(
+  blockParser.parse(lines.join('\n'), {})
+    .filter(token => token.type === 'heading_open' && token.tag === 'h2' && token.level === 0)
+    .flatMap(token => token.map?.slice(0, 1) ?? [])
+    .filter(line => lines[line].startsWith('## ')),
+);
 
 /** Markdown をレベル 2 の見出しで分ける。コードブロックの中の行は見出しとみなさない。 */
 export const splitSections = (markdown: string): SectionIndexEntry[] => {
