@@ -125,7 +125,7 @@ Claude Code で名前空間を付けずに `/multi-review` と打つと、この
 
 - `scripts/codex-review.sh` は Codex だけ欲しいときの互換入口。推奨入口の後に重ねない
 - `scripts/codex-review.sh` は、Codex か Claude に ff-dev-toolkit が入っていれば plugin cache から自動解決する。`FF_DEV_TOOLKIT_ROOT` は未設定でよい（export した値が残っていると cache より先に勝ち、壊れていれば fail-close）。`scripts/.ff-dev-toolkit-root` はマシン固有のためコミットしない
-- plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出す（パスは出ない）。このリポジトリの同名スクリプトは yq の導入と CLI の検出用で、toolkit の setup ではない。版不一致のときだけ、エラーが `bash <root>/scripts/setup-multi-agent.sh` を印字する
+- plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出す（パスは出ない）。このリポジトリの同名スクリプトは yq の導入と CLI の検出用で、toolkit の setup ではない。シムと toolkit の内容が一致しないとき（比較できないときを含む）だけ、エラーが `bash <root>/scripts/setup-multi-agent.sh` を印字する
 - `.review-results/` は gitignore 済みの使い捨て成果物。マージ後の cleanup で `rm -rf .review-results/` する。`--fresh` はエラーが leftover で止まったときだけ使う（未読の Critical を退避するので、先にレポートを読む）
 
 ### ACE（知見の参照と体系化）

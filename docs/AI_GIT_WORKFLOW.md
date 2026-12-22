@@ -404,7 +404,7 @@ bash scripts/review-level.sh --base develop
 bash scripts/codex-review.sh --base origin/develop
 ```
 
-ff-dev-toolkit が Codex または Claude に入っていれば plugin cache から自動解決します。`FF_DEV_TOOLKIT_ROOT` は未設定でよい（export した値が残っていると cache より先に勝ち、壊れていれば fail-close）。`scripts/.ff-dev-toolkit-root` はマシン固有のためコミットしません。plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出します（このリポジトリ直下の同名スクリプトは yq/CLI 検出用で、toolkit の setup ではありません）。版不一致のときだけエラーが `bash <root>/scripts/setup-multi-agent.sh` を印字します。
+ff-dev-toolkit が Codex または Claude に入っていれば plugin cache から自動解決します。`FF_DEV_TOOLKIT_ROOT` は未設定でよい（export した値が残っていると cache より先に勝ち、壊れていれば fail-close）。`scripts/.ff-dev-toolkit-root` はマシン固有のためコミットしません。plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出します（このリポジトリ直下の同名スクリプトは yq/CLI 検出用で、toolkit の setup ではありません）。シムと toolkit の内容が一致しないとき（比較できないときを含む）だけエラーが `bash <root>/scripts/setup-multi-agent.sh` を印字します。
 
 レビュー結果は [Review Response Policy](../docs-template/05-operations/deployment/review-response-policy.md) に従って対応（Critical/Warning は確認不要で即対応）。TodoWrite で対応項目を管理します。`.review-results/` は gitignore 済みの使い捨て成果物です。マージ後 cleanup で `rm -rf .review-results/` します。`--fresh` はエラーが leftover で止まったときだけ使います（未読 Critical を退避するので、先にレポートを読む）。
 
