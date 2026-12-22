@@ -17,7 +17,7 @@ npm install
 npm run build
 ```
 
-`npm run build` creates `dist/index.js`, which MCP clients launch. It is not committed, so build it before registering the server, and again after updating the repository.
+`npm run build` creates `dist/index.js`, which MCP clients launch. It is not committed, so build it before registering the server. After updating the repository, run both commands again: a new dependency makes the server fail to start until it is installed.
 
 ## MCPサーバーの起動方法（日本語）
 
