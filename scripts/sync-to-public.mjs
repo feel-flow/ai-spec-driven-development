@@ -23,7 +23,7 @@ import { spawnSync } from 'node:child_process';
 
 /** 同期対象のルートディレクトリ（これ以外は visibility があっても対象外） */
 const SYNC_ROOT = 'docs';
-/** 公開側で編集する2.0標準・案内。別の同期元からの更新・凍結判定を禁止する。 */
+/** 公開側を正本とする文書（2.0標準・案内と利用者向けガイド）。別の同期元からの更新・凍結判定を禁止する。 */
 const PUBLIC_OWNED_DOCS = new Set(JSON.parse(fs.readFileSync(new URL('./public-owned-docs.json', import.meta.url), 'utf8')));
 /** visibility フィールドの許容値 */
 const VALID_VISIBILITY_VALUES = ['public', 'internal'];

@@ -7,5 +7,13 @@
   "docs/AI_SPEC_DRIVEN_DEVELOPMENT.md",
   "docs/OPERATIONAL_GUIDE.md",
   "docs/PRACTICAL_GUIDE.md",
-  "docs/TEMPLATE_EXPORT.md"
+  "docs/TEMPLATE_EXPORT.md",
+  "docs/ACE_FRAMEWORK.md",
+  "docs/ACE_SETUP.md",
+  "docs/AI_CONFIG_BEST_PRACTICES.md",
+  "docs/AI_GIT_WORKFLOW.md",
+  "docs/CLAUDE_CODE_COMMANDS_SKILLS.md",
+  "docs/CODEX_MCP_GUIDE.md",
+  "docs/DEEP_DIVE.md",
+  "docs/MAXFILES_SETUP_GUIDE.md"
 ]

@@ -1,7 +1,7 @@
 ---
 id: frontmatter-guide
 title: Frontmatter ガイド - なぜ・どこで・何を書くか
-version: 1.8.0
+version: 1.9.0
 status: draft
 created: 2026-05-19
 updated: 2026-12-22
@@ -325,7 +325,7 @@ metrics:
 
 > **適用範囲**: 本リポジトリ運用向けのフィールド（`docs/**/*.md` のみ）。テンプレート採用者には不要。
 
-ASDD 2.0の公開標準と導入案内は、本リポジトリを正本として編集する。対象は [scripts/public-owned-docs.json](../scripts/public-owned-docs.json) の限定リストで管理し、別の同期元から上書き・新規作成・凍結扱いにしない。公開範囲と編集元は別の判断であり、`visibility: public` だけで編集元を変更しない。
+ASDD 2.0の公開標準と導入案内、および利用者向けガイドは、本リポジトリを正本として編集する。対象は [scripts/public-owned-docs.json](../scripts/public-owned-docs.json) の限定リストで管理し、別の同期元から上書き・新規作成・凍結扱いにしない。公開範囲と編集元は別の判断であり、`visibility: public` だけで編集元を変更しない。
 
 対象外の文書は従来の抽出同期（[Issue #467](https://github.com/feel-flow/ai-spec-driven-development/issues/467)）を維持する。非公開の詳細知見・事例を公開標準へ自動で取り込まない。同期対象の公開可否は、引き続き `visibility` フィールドで判定する。
 
@@ -346,7 +346,7 @@ visibility: public # public | internal
 
 運用ルール:
 
-- **編集元を保護**: 公開側が正本の限定リストを読み込む対応版の同期スクリプトを使用する。古いコピーでは2.0文書の所有権を判断できないため、同期前に対応版へ更新する
+- **編集元を保護**: 公開側が正本の限定リストを読み込む対応版の同期スクリプトを使用する。古いコピーでは公開側が正本の文書を判断できないため、同期前に対応版へ更新し、限定リストが本リポジトリと一致することを確かめる
 - **公開はオプトイン**: `visibility: public` を明示した文書だけが同期される。未指定・frontmatter なし・`internal` は決して public へコピーされない
 - **不正は fail-loud**: 許容値外の値・空値・閉じデリミタ欠落の壊れた frontmatter を1つでも検出すると、同期スクリプトは**一切書き込まずに** exit 1 で中断する
 - **非破壊**: 同期は削除を行わない。`internal` に変更された文書の public 側コピーは orphan（凍結）として報告のみされる
@@ -486,6 +486,12 @@ frontmatter 管理（編集・検証・索引化）は Node スクリプトと�
 ---
 
 ## Changelog
+
+### [1.9.0] - 2026-12-22
+
+#### 変更
+
+- §5.5: 公開側が正本の限定リストに、利用者向けガイド 8 文書を追加した。公開側だけで更新してきた内容が、抽出同期で古い版に戻るのを防ぐため（[Issue #639](https://github.com/feel-flow/ai-spec-driven-development/issues/639)）
 
 ### [1.8.0] - 2026-12-22
 
