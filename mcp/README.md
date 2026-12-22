@@ -14,7 +14,10 @@ From this folder:
 ```bash
 # macOS / zsh
 npm install
+npm run build
 ```
+
+`npm run build` creates `dist/index.js`, which MCP clients launch. It is not committed, so build it before registering the server, and again after updating the repository.
 
 ## MCPサーバーの起動方法（日本語）
 
@@ -60,15 +63,15 @@ node dist/index.js
 This server is intended to run as an MCP over stdio, launched by an MCP-capable client (e.g., Claude Desktop, VS Code MCP clients). To validate locally:
 
 ```bash
-node dist/index.js --check
+npm run check
 ```
 
-This will parse and build the in-memory index without opening stdio.
+This builds `dist/`, then parses the docs and builds the in-memory index without opening stdio.
 
-Alternatively:
+If `dist/` is already built:
 
 ```bash
-npm run check
+node dist/index.js --check
 ```
 
 ## Configure in an MCP client
