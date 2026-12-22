@@ -439,6 +439,7 @@ describe("parse_verdict の読み取り（Issue #646）", () => {
     ["### Verdict: PASS/FAIL\n", "ERROR"],
     ["verdict: pass or fail\n", "ERROR"],
     ["### Verdict: NOT PASS\n", "ERROR"],
+    ["### Verdict: password is hardcoded\n", "ERROR"],
     ["### Verdict: cannot PASS\nVerdict: PASS\n", "ERROR"],
     ["### Verdict: PASS\n### Verdict: FAIL\n", "ERROR"],
     ["Verdict: PASS | Verdict: FAILED\n", "ERROR"],
