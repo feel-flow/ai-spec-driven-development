@@ -137,7 +137,7 @@ Actions の分数課金を避ける `private` リポジトリ運用（[NO_GITHUB
 
 ### 層 4: AI エージェント向けルール（`AGENTS.md`）
 
-採用したプロジェクトでは、全 AI ツール共通の入口である `AGENTS.md` に次の 3 点を明記しておくと誤操作を防げます。`CLAUDE.md` があると、Claude Code は既定の設定で `AGENTS.md` を読みません。その場合は `CLAUDE.md` に `@AGENTS.md` の行を加えてください（[読み込みの条件と互換策](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)）。
+採用したプロジェクトでは、全 AI ツール共通の入口である `AGENTS.md` に次の 3 点を明記しておくと誤操作を防げます。`CLAUDE.md` があると、Claude Code は既定の設定で `AGENTS.md` を読みません。その場合は、`AGENTS.md` と同じ場所の `CLAUDE.md` に `@AGENTS.md` の行を加えてください（[読み込みの条件と互換策](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)）。
 
 ```markdown
 ## ブランチ・リリース運用

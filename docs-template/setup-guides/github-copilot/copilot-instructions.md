@@ -10,6 +10,8 @@
 
 ただし、GitHub Copilot には `AGENTS.md` を読まない機能（GitHub.com の Chat や VS Code のコードレビューなど）があります（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）。そのため例外として、コーディングルールの要点を `.github/copilot-instructions.md` にも書きます。作業スタイルや Git Workflow は複製しません。
 
+> **パスの読み替え**: このガイドの `docs-template/` は、プロジェクトで文書を置いた場所に読み替えてください。README の方法A でコピーした場合は `docs/` です。`copilot-instructions.md` やプロンプトにも、実際のパスを書きます。
+
 ---
 
 ## 2-1: .githubフォルダの作成
@@ -213,7 +215,7 @@ cp path/to/ai-spec-driven-development/.github/copilot-instructions.md \
 
 **所要時間**: 30分
 
-以下の内容で `.github/copilot-instructions.md` を新規作成します。コーディングルールの部分は記載例なので、自分のプロジェクトの `AGENTS.md` と `MASTER.md` で採用しているルールに書き換えてください。
+以下の内容で `.github/copilot-instructions.md` を新規作成します。コーディングルールの部分は記載例なので、自分のプロジェクトの `AGENTS.md` と `MASTER.md` で採用しているルールに書き換えてください。`docs-template/` で始まるパスも、文書を置いた場所に合わせて直します。
 
 ```markdown
 # GitHub Copilot Instructions

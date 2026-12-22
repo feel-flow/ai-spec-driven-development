@@ -229,7 +229,7 @@ private/
 2. Copilot Chatで明示的に指示
 
    ```
-   必ず docs-template/MASTER.md のルールに従ってください。
+   必ず AGENTS.md と docs-template/MASTER.md のルールに従ってください。
    ```
 
 3. VS Codeを再起動

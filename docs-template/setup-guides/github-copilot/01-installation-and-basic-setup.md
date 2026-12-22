@@ -83,6 +83,8 @@ Rules shared by all AI tools belong in `AGENTS.md`, the single entry point and t
 
 Some GitHub Copilot features, such as Chat on GitHub.com and code review in VS Code, do not read `AGENTS.md` ([GitHub support matrix](https://docs.github.com/en/copilot/reference/custom-instructions-support)). As an exception, also write a summary of the coding rules in `.github/copilot-instructions.md`. Do not duplicate the work style or Git workflow sections.
 
+> **Adjust the paths**: Read `docs-template/` in this guide as the location of the documents in your project. If you copied them with Method A in the README, that is `docs/`. Write the actual paths in `copilot-instructions.md` and in the prompts.
+
 ### 2-1: Create .github Folder
 
 In your project root directory:
@@ -238,7 +240,7 @@ The copied file is the one used to develop this repository itself. Edit it as fo
 
 **Time**: 30 minutes
 
-Create `.github/copilot-instructions.md` with this structure. The coding rules below are examples, so replace them with the rules adopted in your own `AGENTS.md` and `MASTER.md`.
+Create `.github/copilot-instructions.md` with this structure. The coding rules below are examples, so replace them with the rules adopted in your own `AGENTS.md` and `MASTER.md`. Also change the paths that start with `docs-template/` to match where your documents are.
 
 ```markdown
 # GitHub Copilot Instructions

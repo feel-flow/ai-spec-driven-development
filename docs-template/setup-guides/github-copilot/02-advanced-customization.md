@@ -12,6 +12,8 @@
 
 全 AI ツール共通のルールの正本は `AGENTS.md` です。GitHub Copilot には `AGENTS.md` を読まない機能があるため、例外としてコーディングルールの要点を `copilot-instructions.md` にも書きます（理由と書く範囲は [STEP 2](./copilot-instructions.md#agentsmd-との関係) を参照）。
 
+> **パスの読み替え**: このガイドの `docs-template/` は、プロジェクトで文書を置いた場所に読み替えてください。README の方法A でコピーした場合は `docs/` です。`copilot-instructions.md` やプロンプトにも、実際のパスを書きます。
+
 AIプロンプトを活用して、`AGENTS.md` と `MASTER.md` の内容から要点を自動生成・更新：
 
 - ✅ ルールの要点を漏れなく反映

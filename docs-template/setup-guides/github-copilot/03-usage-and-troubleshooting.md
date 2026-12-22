@@ -283,9 +283,7 @@ git push
    ```
    必ず AGENTS.md と docs-template/MASTER.md のルールに従ってください。
    特に以下を遵守：
-   - マジックナンバー禁止
-   - any型禁止
-   - Result patternでのエラーハンドリング
+   - [反映されていないルール（例: マジックナンバー禁止、any型禁止）]
    ```
 
 3. **copilot-instructions.mdを更新後、VS Codeを再起動**

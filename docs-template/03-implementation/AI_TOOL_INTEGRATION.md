@@ -10,7 +10,7 @@ changeImpact: "medium"
 
 # AI_TOOL_INTEGRATION.md - AI開発ツール統合ガイド
 
-Claude Code / GitHub Copilot / Cursor から本プロジェクトの仕様文書を参照させるための設定例。ツールごとの導入手順は `docs/SETUP_CLAUDE_CODE.md`・`docs/SETUP_GITHUB_COPILOT.md`・`docs/SETUP_CURSOR.md` を参照する（本文書は INTEGRATIONS.md から分離した。外部サービス統合とは関心が異なるため）。
+Claude Code / GitHub Copilot / Cursor から本プロジェクトの仕様文書を参照させるための設定例。ツールごとの導入手順は、配布元の [SETUP_CLAUDE_CODE.md](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs-template/SETUP_CLAUDE_CODE.md)・[SETUP_GITHUB_COPILOT.md](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs-template/SETUP_GITHUB_COPILOT.md)・[SETUP_CURSOR.md](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs-template/SETUP_CURSOR.md) を参照する（本文書は INTEGRATIONS.md から分離した。外部サービス統合とは関心が異なるため）。
 
 全 AI ツール共通のルールは、唯一の入口であるプロジェクトルートの `AGENTS.md` に書き、ツール別のファイルへ複製しない（作り方は[配布元の Claude Code セットアップガイド](https://github.com/feel-flow/ai-spec-driven-development/blob/HEAD/docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)を参照）。例外は、`AGENTS.md` を読まない機能がある GitHub Copilot だけとする。
 

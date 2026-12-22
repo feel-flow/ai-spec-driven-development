@@ -28,6 +28,8 @@
 
 ただし、GitHub Copilot には `AGENTS.md` を読まない機能（GitHub.com の Chat や VS Code のコードレビューなど）があります（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）。そのため例外として、コーディングルールの要点を `.github/copilot-instructions.md` にも書きます。作業スタイルや Git Workflow は複製しません。
 
+> **パスの読み替え**: このガイドの `docs-template/` は、プロジェクトで文書を置いた場所に読み替えてください。README の方法A でコピーした場合は `docs/` です。`copilot-instructions.md` やプロンプトにも、実際のパスを書きます。
+
 ---
 
 ## クイックスタート（6ステップ）
