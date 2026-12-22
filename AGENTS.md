@@ -15,7 +15,7 @@
 | `.cursorrules`                    | 本ファイルへの案内だけ                             |
 | `.claude/`                        | Claude Code のコマンドと hook                      |
 
-`CLAUDE.md` は置きません。Claude Code の既定の設定では、作業ディレクトリかその上位に `CLAUDE.md` または `CLAUDE.local.md` があると `AGENTS.md` が読まれなくなるためです。`AGENTS.md` を直接読めない環境（v2.1.277 より前の Claude Code など）で使う場合だけ、`@AGENTS.md` の 1 行を書いた `CLAUDE.md` を置いてください。
+`CLAUDE.md` は置きません。Claude Code の既定の設定では、作業ディレクトリかその上位に `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` のどれかがあると `AGENTS.md` が読まれなくなるためです。`AGENTS.md` を直接読めない環境（v2.1.277 より前の Claude Code など）で使う場合だけ、`@AGENTS.md` の 1 行を書いた `CLAUDE.md` を置いてください。
 
 ## 言語
 
@@ -74,13 +74,13 @@ npm run build:spec-index
 # GitHub ラベルの整備
 npm run setup:labels
 
-# Multi-CLI レビューのセットアップ（yq と AI CLI の検出）
+# Multi-CLI レビューのセットアップ（yq が無ければ導入し、AI CLI を検出する。確認だけなら --skip-install）
 bash scripts/setup-multi-review.sh
 ```
 
 ## 開発ワークフロー（10ステップ）
 
-手順の正本は [docs/AI_GIT_WORKFLOW.md](docs/AI_GIT_WORKFLOW.md) です。すべての作業を Issue から始めます。
+手順の正本は [docs/AI_GIT_WORKFLOW.md](docs/AI_GIT_WORKFLOW.md) です。ただし、ブランチ名・コミット形式・レビューの入口が食い違うときは本ファイルを優先します。すべての作業を Issue から始めます。
 
 ```text
 1. Issue       ─ 作業の起点を明確化（/create-issue で作成）
@@ -96,7 +96,7 @@ bash scripts/setup-multi-review.sh
 ```
 
 - **ブランチ命名**: `feature/#<issue>-<description>` / `fix/#<issue>-<description>` / `chore/#<issue>-<description>`
-- **コミット形式**: `<type>: #<issue> <subject>`（type: feat, fix, docs, style, refactor, test, chore）
+- **コミット形式**: `<type>: #<issue> <subject>`（type: feat, fix, docs, style, refactor, test, chore）。例外として、ACE の知見の追記は Issue 番号なしの `knowledge: <エントリ ID> <要約>` にする
 - **PR 本文**: セルフレビュー結果、テスト結果、`Closes #<issue>` を書く
 - **セルフレビュー必須項目**: DRY原則、コード品質、Import整理、テスト、自動チェック通過
 
@@ -121,11 +121,11 @@ bash scripts/setup-multi-review.sh
 /ff-dev-toolkit:multi-review --mode cross-model --strategy minimize_cost --perspective code-review --base origin/develop
 ```
 
-Claude Code で名前空間を付けずに `/multi-review` と打つと、このリポジトリの同名コマンド（`.claude/commands/multi-review.md`）が呼ばれます。
+Claude Code で名前空間を付けずに `/multi-review` と打つと、このリポジトリの同名コマンド（`.claude/commands/multi-review.md`）が呼ばれます。`/create-issue` や `/pre-commit-check` など、`.claude/commands/` に同名のファイルがあるスキルも同じです。`/create-issue` の `--bundle` と `--parent` はプラグイン版だけのオプションなので、使うときは `/ff-dev-toolkit:create-issue` と打ってください。
 
 - `scripts/codex-review.sh` は Codex だけ欲しいときの互換入口。推奨入口の後に重ねない
 - `scripts/codex-review.sh` は、Codex か Claude に ff-dev-toolkit が入っていれば plugin cache から自動解決する。`FF_DEV_TOOLKIT_ROOT` は未設定でよい（export した値が残っていると cache より先に勝ち、壊れていれば fail-close）。`scripts/.ff-dev-toolkit-root` はマシン固有のためコミットしない
-- plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出す（パスは出ない）。このリポジトリの同名スクリプトは yq/CLI 検出用で、toolkit の setup ではない。版不一致のときだけ、エラーが `bash <root>/scripts/setup-multi-agent.sh` を印字する
+- plugin 未導入時のエラーは `setup-multi-agent.sh` と名前だけ出す（パスは出ない）。このリポジトリの同名スクリプトは yq の導入と CLI の検出用で、toolkit の setup ではない。版不一致のときだけ、エラーが `bash <root>/scripts/setup-multi-agent.sh` を印字する
 - `.review-results/` は gitignore 済みの使い捨て成果物。マージ後の cleanup で `rm -rf .review-results/` する。`--fresh` はエラーが leftover で止まったときだけ使う（未読の Critical を退避するので、先にレポートを読む）
 
 ### ACE（知見の参照と体系化）
@@ -149,7 +149,7 @@ ACE-012 との関係などの詳細は [docs/AI_GIT_WORKFLOW.md](docs/AI_GIT_WOR
 - **ファイルサイズ**: 500 行を超えたら分割を検討し、800 行を上限とする（生成コードとスキーマは例外）
 - **テスト**: コードを生成するときは、対応するテストも書く
 
-コードレビューでは、これらに加えて `docs-template/MASTER.md` のチェックリストとセキュリティ要件を確認します。
+コードを書くときとレビューするときは、これらに加えて `docs-template/MASTER.md` のチェックリストとセキュリティ要件を確認します。
 
 ## 情報不足時の確認ルール
 
@@ -254,7 +254,8 @@ gh issue comment <bundle番号> --repo "$repo" --body "- [ ] 発見の要約（�
 
 1. `docs-template/MASTER.md` と関連する文書を読み直す
 2. `docs-template/08-knowledge/` の `TROUBLESHOOTING.md`・`LESSONS_LEARNED.md`・`BEST_PRACTICES.md` を調べる
-3. 解決しなければチームメンバーに相談し、分かったことを `LESSONS_LEARNED.md` に記録する
+3. 解決しなければチームメンバーに相談する
+4. 解決したら、分かったことを `LESSONS_LEARNED.md` に記録する
 
 ## 関連リポジトリ
 
