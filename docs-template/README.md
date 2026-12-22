@@ -4,7 +4,7 @@ AI 仕様駆動開発フレームワークの **テンプレート集**。本ド
 
 > **使い方の概観**: ルート [README.md](../README.md) の「導入方法」セクションを参照。
 >
-> **「コア 7 文書」の正しい定義**: 本フレームワークの「コア 7 文書」は `MASTER.md` / `PROJECT.md` / `ARCHITECTURE.md` / `DOMAIN.md` / `PATTERNS.md` / `TESTING.md` / `DEPLOYMENT.md` の 7 ファイルを指し、番号付きフォルダ（`01-context/` 等）配下に分散配置されています。詳細はルートの [CLAUDE.md](../CLAUDE.md) と [MASTER.md](./MASTER.md) を参照。
+> **「コア 7 文書」の正しい定義**: 本フレームワークの「コア 7 文書」は `MASTER.md` / `PROJECT.md` / `ARCHITECTURE.md` / `DOMAIN.md` / `PATTERNS.md` / `TESTING.md` / `DEPLOYMENT.md` の 7 ファイルを指し、番号付きフォルダ（`01-context/` 等）配下に分散配置されています。詳細はルートの [AGENTS.md](../AGENTS.md) と [MASTER.md](./MASTER.md) を参照。
 
 ---
 
