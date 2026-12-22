@@ -1,10 +1,10 @@
 ---
 id: ace-framework
 title: ACE (Agentic Context Engineering) フレームワーク
-version: 1.3.0
+version: 1.3.1
 status: active
 created: 2026-03-02
-updated: 2026-10-22
+updated: 2026-12-22
 owner: feel-flow
 tags: [ace, knowledge-management, playbook, ai-driven, context-engineering]
 references:
@@ -13,7 +13,7 @@ references:
   - docs-template/05-operations/deployment/ace-autonomous.md
   - docs-template/05-operations/deployment/knowledge-management.md
   - docs/ACE_SETUP.md
-changeImpact: medium
+changeImpact: low
 visibility: public
 ---
 
@@ -81,7 +81,7 @@ AIモデルは出力トークンを節約しようとする傾向がある。そ
 長い会話やセッション切り替えで、それまで蓄積した文脈が失われる：
 
 - 新しいセッションでは過去の議論を知らない
-- CLAUDE.md 等に書かれていない知見は消える
+- AGENTS.md 等に書かれていない知見は消える
 - 同じ失敗を繰り返す（学習しない）
 
 **解決策**: 知見を **セッション外に永続化** し、AIツールが参照可能なファイル（Playbook）に構造化して保存する。
@@ -290,13 +290,13 @@ Issue → Branch → Commit → Self-Review → PR → Review → Merge
 > この知見は ACE Playbook (ACE-012) にも構造化記録済み
 ```
 
-### CLAUDE.md / MASTER.md との関係
+### AGENTS.md / MASTER.md との関係
 
-- **CLAUDE.md**: プロジェクト固有の恒久的ルール（変わりにくい）
+- **AGENTS.md**: 全 AI ツール共通の入口。プロジェクト固有の恒久的ルール（変わりにくい）
 - **MASTER.md**: 技術スタック・コーディング規約（比較的安定）
 - **Playbook**: 開発プロセスで蓄積される知見（頻繁に追記）
 
-Playbook のエントリが十分に成熟し（Helpful >= 5）、汎用的なルールとして定着した場合は、CLAUDE.md や PATTERNS.md への昇格を検討する。
+Playbook のエントリが十分に成熟し（Helpful >= 5）、汎用的なルールとして定着した場合は、AGENTS.md や PATTERNS.md への昇格を検討する。
 
 ---
 
@@ -330,6 +330,12 @@ Claude Code 用の ACE コマンドはプロジェクトへ配置しません。
 ---
 
 ## Changelog
+
+### [1.3.1] - 2026-12-22
+
+#### 変更
+
+- 恒久的ルールの置き場所と知見の昇格先は、`CLAUDE.md` から全 AI ツール共通の入口である `AGENTS.md` に改めた（Issue #637）
 
 ### [1.3.0] - 2026-10-22
 

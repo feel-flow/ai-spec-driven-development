@@ -20,6 +20,15 @@
 - Visual Studio Code（必須）
 - GitHub Copilotサブスクリプション（個人: $10/月、Business: $19/月）
 - プロジェクトの`docs-template/MASTER.md`を作成済み（推奨）
+- プロジェクトルートに `AGENTS.md` を作成済み（作り方は [Claude Code セットアップガイド](./SETUP_CLAUDE_CODE.md#agentsmdの設定) を参照）
+
+### AGENTS.md と copilot-instructions.md の役割
+
+全 AI ツール共通のルールは、唯一の入口である `AGENTS.md` に書きます。ルールの正本は `AGENTS.md` です。
+
+ただし、GitHub Copilot には `AGENTS.md` を読まない機能（GitHub.com の Chat や VS Code のコードレビューなど）があります（[GitHub 公式の対応表](https://docs.github.com/en/copilot/reference/custom-instructions-support)）。そのため例外として、コーディングルールの要点を `.github/copilot-instructions.md` にも書きます。作業スタイルや Git Workflow は複製しません。
+
+> **パスの読み替え**: このガイドの `docs-template/` は、プロジェクトで文書を置いた場所に読み替えてください。README の方法A でコピーした場合は `docs/` です。`copilot-instructions.md` やプロンプトにも、実際のパスを書きます。
 
 ---
 
@@ -51,7 +60,7 @@ GitHub Copilotのサブスクリプション購入とVS Code拡張機能のイ�
 
 - `.github`ディレクトリ作成
 - AIプロンプトでcopilot-instructions.md生成
-- MASTER.mdの内容統合
+- `AGENTS.md`（正本）への案内と、コーディングルールの要点の記載
 
 **詳細ガイド**: [setup-guides/github-copilot/copilot-instructions.md](./setup-guides/github-copilot/copilot-instructions.md)
 
@@ -113,7 +122,7 @@ GitHub Copilotのサブスクリプション購入とVS Code拡張機能のイ�
 
 **実施内容**:
 
-- `.github/copilot-instructions.md`をコミット
+- `AGENTS.md`と`.github/copilot-instructions.md`をコミット
 - `.vscode/settings.json`をチーム共有（オプション）
 - チームメンバーへの展開
 
@@ -154,7 +163,7 @@ mkdir -p .github
 # (生成方法は setup-guides/github-copilot/copilot-instructions.md を参照)
 
 # チーム共有のためのコミット
-git add .github/copilot-instructions.md
+git add AGENTS.md .github/copilot-instructions.md
 git commit -m "chore: Add GitHub Copilot instructions"
 git push
 ```
@@ -184,8 +193,9 @@ git push
 
 ```
 your-project/
+├── AGENTS.md                       # 全 AI ツール共通の入口（ルールの正本）
 ├── .github/
-│   ├── copilot-instructions.md     # GitHub Copilot用の指示ファイル（必須）
+│   ├── copilot-instructions.md     # GitHub Copilot用の指示ファイル（ルールの要点）
 │   └── .copilotignore              # (オプション) 学習除外ファイル
 ├── .vscode/
 │   └── settings.json               # VS Code設定（推奨）
@@ -218,8 +228,8 @@ your-project/
 **内容**:
 
 - `.github/copilot-instructions.md`の作成方法
+- `AGENTS.md` との関係と、書く内容の選び方
 - AIプロンプトでの自動生成（推奨）
-- MASTER.md統合
 - プロジェクト固有のカスタマイズ
 - テンプレート例
 
@@ -293,6 +303,7 @@ GitHub Copilotを使って、効率的なAI駆動開発を楽しんでくださ�
 
 ## 更新履歴
 
-| 日付       | バージョン | 変更内容                                     |
-| ---------- | ---------- | -------------------------------------------- |
-| 2025-11-05 | 2.0.0      | 索引版として簡潔化、詳細ガイドへのリンク追加 |
+| 日付       | バージョン | 変更内容                                                                                             |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | 2.1.0      | `AGENTS.md` をルールの正本とし、`copilot-instructions.md` には要点だけを書く手順に変更（Issue #637） |
+| 2025-11-05 | 2.0.0      | 索引版として簡潔化、詳細ガイドへのリンク追加                                                         |

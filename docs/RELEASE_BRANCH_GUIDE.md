@@ -1,10 +1,10 @@
 ---
 id: release-branch-guide
 title: develop → main 本番公開運用ガイド（参考）
-version: 1.0.0
+version: 1.0.1
 status: active
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags: [git, github, release, branch-protection, deployment]
@@ -135,9 +135,9 @@ Actions の分数課金を避ける `private` リポジトリ運用（[NO_GITHUB
   - どのサービスを使う場合でも、Production branch = `main`、Staging / Preview = `develop`（および PR）に固定する。
   - 開発者 PC からの本番直デプロイコマンド（例: `vercel --prod` 等）は原則禁止とし、CI または本番ブランチ連携に一本化する。
 
-### 層 4: AI エージェント向けルール（`AGENTS.md` / `CLAUDE.md`）
+### 層 4: AI エージェント向けルール（`AGENTS.md`）
 
-採用したプロジェクトでは、AI 入口ファイル（`AGENTS.md` / `CLAUDE.md`）に次の 3 点を明記しておくと誤操作を防げます。
+採用したプロジェクトでは、全 AI ツール共通の入口である `AGENTS.md` に次の 3 点を明記しておくと誤操作を防げます。`CLAUDE.md` があると、Claude Code は既定の設定で `AGENTS.md` を読みません。その場合は、`AGENTS.md` と同じ場所の `CLAUDE.md` に `@AGENTS.md` の行を加えてください（[読み込みの条件と互換策](../docs-template/SETUP_CLAUDE_CODE.md#agentsmdの設定)）。
 
 ```markdown
 ## ブランチ・リリース運用
@@ -183,7 +183,7 @@ gh release create vX.Y.Z --target "$MERGE_SHA" --generate-notes
 - [ ] （A 案: Actions 利用時）`enforce-main-source.yml` が `main` の Required status check（`check-source-branch`）に登録されている／（B 案: Actions 非利用時）承認時の出所・マージ方式確認が運用化されている
 - [ ] `develop → main` および `main → develop` バックマージのマージ方式が Merge commit に統一されている
 - [ ] 本番デプロイ先（Environment の `main` 限定 / ホスティング設定）が `main` のみに限定されている
-- [ ] `AGENTS.md` / `CLAUDE.md` に `develop` ベース運用と `main` 保護の方針を明記した
+- [ ] `AGENTS.md` に `develop` ベース運用と `main` 保護の方針を明記した（`CLAUDE.md` がある場合は `@AGENTS.md` の行も加えた）
 
 ---
 
@@ -192,3 +192,19 @@ gh release create vX.Y.Z --target "$MERGE_SHA" --generate-notes
 - [AI駆動 Git Workflow](./AI_GIT_WORKFLOW.md) - AI 仕様駆動開発の全体ワークフロー
 - [NO_GITHUB_ACTIONS_MIGRATION_DESIGN.md](./NO_GITHUB_ACTIONS_MIGRATION_DESIGN.md) - GitHub Actions 非依存運用の設計
 - [github-setup.md](../docs-template/05-operations/deployment/github-setup.md) - ラベル・Release Drafter の初期設定テンプレート
+
+---
+
+## Changelog
+
+### [1.0.1] - 2026-12-22
+
+#### 変更
+
+- 層 4 と導入チェックリストのルールの記載先は、全 AI ツール共通の入口である `AGENTS.md` だけにした。既に `CLAUDE.md` がある場合の扱いも加えた（Issue #637）
+
+### [1.0.0] - 2026-11-19
+
+#### 追加
+
+- 初版作成

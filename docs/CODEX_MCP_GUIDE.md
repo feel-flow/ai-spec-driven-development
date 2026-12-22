@@ -1,17 +1,17 @@
 ---
 id: codex-mcp-guide
 title: VS Code Codex拡張とMCPツール連携ガイド
-version: 1.0.0
+version: 1.0.1
 status: active
 created: 2025-01-16
-updated: 2025-01-16
+updated: 2026-12-22
 owner: feel-flow
 phase: mvp
 tags: [ai, mcp, codex, vs-code, integration, openai]
 references:
   - mcp/README.md
   - docs/AI_SPEC_DRIVEN_DEVELOPMENT.md
-changeImpact: medium
+changeImpact: low
 visibility: public
 ---
 
@@ -307,7 +307,7 @@ mcp__codex__codex({
 | ---------------- | ---------------------- | ---------------------- |
 | **提供元**       | Anthropic              | OpenAI                 |
 | **実行環境**     | CLI / VS Code拡張      | CLI / VS Code拡張      |
-| **設定ファイル** | CLAUDE.md, plugin.json | AGENTS.md, config.toml |
+| **設定ファイル** | AGENTS.md, plugin.json | AGENTS.md, config.toml |
 | **MCP設定場所**  | .mcp.json              | ~/.codex/config.toml   |
 | **強み**         | 長文コンテキスト処理   | コード生成・補完       |
 | **課金体系**     | サブスクリプション     | 従量課金               |
@@ -444,6 +444,7 @@ tool_timeout_sec = 120  # 2分に延長
 
 ## 更新履歴
 
-| 日付       | バージョン | 変更内容 |
-| ---------- | ---------- | -------- |
-| 2025-01-16 | 1.0.0      | 初版作成 |
+| 日付       | バージョン | 変更内容                                                                                            |
+| ---------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | 1.0.1      | §5.1 の Claude Code の設定ファイルは、全 AI ツール共通の入口である `AGENTS.md` に変更（Issue #637） |
+| 2025-01-16 | 1.0.0      | 初版作成                                                                                            |
