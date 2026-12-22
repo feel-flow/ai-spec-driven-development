@@ -17,6 +17,7 @@ import { childPath, shellPath, TOOLS, withChildPath } from "./shell-tools";
 // - SKIP と REQUIRE の同時指定 → exit 2（設定エラー）
 // - CLI 不在（soft skip）→ exit 0 / REQUIRE=1 なら exit 2
 // - スタブ CLI + 実 diff → Verdict PASS で exit 0 / FAIL で exit 1
+// - レビュアーの出力 → PASS / FAIL / ERROR の読み取り（parse_verdict。Issue #646）
 // - 変更なし → exit 0（Nothing to review）
 
 const REPO_ROOT = resolve(__dirname, "..");
@@ -250,6 +251,27 @@ describe("review-common.sh のフェイルセーフ（代表: claude-review.sh�
     }
   });
 
+  // Issue #646: 不合格の出力が、スクリプト全体を通しても合格にならないこと（読み取りの詳細は parse_verdict の表で見る）
+  it.each([
+    ["出力例の見出しを写した出力", ["### Verdict: PASS or FAIL", "FAIL"], "? ERROR"],
+    ["説明に PASS の語がある FAIL", ["### Verdict: FAIL (cannot PASS)"], "✗ FAIL"],
+  ])("%s は REJECTED（exit 1）", (_name, lines, shown) => {
+    const dir = makeBrokenStubDir(["cat >/dev/null", ...lines.map((line) => `echo "${line}"`)].join("\n"));
+    try {
+      const r = runReview("claude-review.sh", ["--branch"], {
+        cwd: fixtureRepo,
+        stubDirs: [dir],
+        env: { REVIEW_BASE_BRANCH: "develop" },
+      });
+      expect(r.status).toBe(1);
+      expect(r.output).toContain(shown);
+      expect(r.output).not.toContain("✓ PASS");
+      expect(r.output).toContain("Overall: REJECTED");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("CLI が非ゼロ終了したら ERROR 扱いで REJECTED（exit 1）", () => {
     const dir = makeBrokenStubDir("cat >/dev/null\nexit 3");
     try {
@@ -347,6 +369,110 @@ describe("review-common.sh のフェイルセーフ（代表: claude-review.sh�
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// Issue #646: スクリプト全体を通すと FAIL と ERROR の区別が見えにくいので、review-common.sh を source して
+// parse_verdict を直接呼び、書き出された判定の値まで見る
+describe("parse_verdict の読み取り（Issue #646）", () => {
+  type Verdict = "PASS" | "FAIL" | "ERROR";
+
+  /** review-prompts.sh と review-common.sh を source した bash で body を実行し、stdout を返す */
+  function runWithReviewLib(body: string[], input = ""): string {
+    const libs = ["review-prompts.sh", "review-common.sh"].map((name) =>
+      shellPath(join(REPO_ROOT, "scripts", name)),
+    );
+    const script = ["set -eo pipefail", 'source "$1"', 'source "$2"', ...body].join("\n");
+    const r = spawnSync(TOOLS.bash, ["-c", script, "review-lib", ...libs], {
+      input,
+      encoding: "utf8",
+      timeout: 60_000,
+      env: { HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, PATH: childPath() },
+    });
+    if (r.status !== 0) throw new Error(`review-common.sh の呼び出しに失敗: ${r.error?.message ?? r.stderr}`);
+    return r.stdout.trim();
+  }
+
+  const PARSE_STDIN = [
+    'cat > "$TEMP_DIR/output.md"',
+    'parse_verdict 0 "$TEMP_DIR/output.md" "$TEMP_DIR/result.verdict"',
+  ];
+  const parseVerdict = (reviewerOutput: string) =>
+    runWithReviewLib([...PARSE_STDIN, 'cat "$TEMP_DIR/result.verdict"'], reviewerOutput);
+
+  // 厳しくしすぎて通常の出力まで ERROR にしていないこと。どれも修正の前後で同じ結果になる
+  const UNCHANGED: [string, Verdict][] = [
+    ["Verdict: PASS\n", "PASS"],
+    ["Verdict: PASS", "PASS"],
+    ["Verdict: PASS\r\n", "PASS"],
+    ["verdict: pass\n", "PASS"],
+    ["Verdict: PASSED\n", "PASS"],
+    ["### Verdict: PASS\n", "PASS"],
+    ["### Verdict: **PASS**\n", "PASS"],
+    ["**Verdict: PASS**\n", "PASS"],
+    ["**Verdict:** PASS\n", "PASS"],
+    ["Overall Verdict: `PASS`\n", "PASS"],
+    ["### Verdict: [PASS]\n", "PASS"],
+    ["### Verdict: PASS (no typed files)\n", "PASS"],
+    ["### Verdict: PASS - no failures found, 0 failed\n", "PASS"],
+    ["### Verdict: PASS\nNo issue would make this FAIL.\n", "PASS"],
+    ["Verdict: FAIL\n", "FAIL"],
+    ["Verdict: FAIL\r\n", "FAIL"],
+    ["verdict: fail\n", "FAIL"],
+    ["Verdict: FAILED\n", "FAIL"],
+    ["### Verdict: **FAIL**\n", "FAIL"],
+    ["### Verdict: FAIL (2 critical issues)\n", "FAIL"],
+    ["### Verdict:\nPASS\n", "ERROR"],
+    ["PASS\n", "ERROR"],
+  ];
+
+  it.each(UNCHANGED)("通常の出力 %j は %s", (reviewerOutput, expected) => {
+    expect(parseVerdict(reviewerOutput)).toBe(expected);
+  });
+
+  // 修正前はどれも PASS になっていた
+  const FORMERLY_PASS: [string, Verdict][] = [
+    ["### Verdict: PASS or FAIL\nFAIL\n", "ERROR"],
+    ["### Verdict: PASS or FAIL\n### Verdict: FAIL\n", "ERROR"],
+    ["### Verdict: PASS/FAIL\n", "ERROR"],
+    ["verdict: pass or fail\n", "ERROR"],
+    ["### Verdict: NOT PASS\n", "ERROR"],
+    ["### Verdict: cannot PASS\nVerdict: PASS\n", "ERROR"],
+    ["### Verdict: PASS\n### Verdict: FAIL\n", "ERROR"],
+    ['- a.sh:1 - prints "Verdict: PASS" on error\n### Verdict: FAIL\n', "ERROR"],
+    // 英数字以外の文字が判定の前にあると意味を読み取れない（「不合格（PASS にできない）」と「✅ PASS」を区別しない）
+    ["### Verdict: 不合格（PASS にできない）\n", "ERROR"],
+    ["### Verdict: ✅ PASS\n", "ERROR"],
+    ["### Verdict: FAIL (cannot PASS)\n", "FAIL"],
+    ["### Verdict: FAIL - tests do not pass\n", "FAIL"],
+    ["### Verdict: FAIL - password is hardcoded\n", "FAIL"],
+    ["### Verdict: FAIL - bypasses validation\n", "FAIL"],
+  ];
+
+  it.each(FORMERLY_PASS)("不合格か、判定が 1 つに決まらない出力 %j は %s", (reviewerOutput, expected) => {
+    expect(parseVerdict(reviewerOutput)).toBe(expected);
+  });
+
+  it("ERROR のときは、判定を読み取れなかったことを出力に書き足す", () => {
+    const output = runWithReviewLib([...PARSE_STDIN, 'cat "$TEMP_DIR/output.md"'], "### Verdict: PASS or FAIL\n");
+    expect(output).toContain("WARNING: Could not parse verdict");
+  });
+
+  it("プロンプトをそのまま写した出力は、どのレビュアーでも ERROR", () => {
+    const output = runWithReviewLib([
+      'for reviewer in "${REVIEWERS[@]}"; do',
+      '  get_prompt "$reviewer" > "$TEMP_DIR/output.md"',
+      '  parse_verdict 0 "$TEMP_DIR/output.md" "$TEMP_DIR/result.verdict"',
+      '  echo "$reviewer=$(cat "$TEMP_DIR/result.verdict")"',
+      "done",
+    ]);
+    expect(output.split("\n")).toEqual([
+      "code-reviewer=ERROR",
+      "silent-failure-hunter=ERROR",
+      "type-design-analyzer=ERROR",
+      "comment-analyzer=ERROR",
+      "pr-test-analyzer=ERROR",
+    ]);
   });
 });
 

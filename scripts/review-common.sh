@@ -315,13 +315,47 @@ display_results() {
     return 0
 }
 
+# Read the verdict from reviewer output and print PASS, FAIL or ERROR.
+#
+# The first word after "Verdict:" decides, so words later in the line
+# ("FAIL (cannot PASS)", "FAIL - password is hardcoded") do not count as a pass.
+# PASS is printed only when every readable verdict line says PASS. Anything that does not
+# settle on one verdict is ERROR: the copied template "PASS or FAIL", "NOT PASS",
+# or PASS and FAIL on separate lines.
+# LC_ALL=C: reviewer output may contain bytes that are invalid in the current locale.
+_read_verdict() {
+    LC_ALL=C awk '
+        {
+            line = tolower($0)
+            if (!match(line, /verdict:/)) next
+            rest = substr(line, RSTART + RLENGTH)
+            sub(/^[ \t*_`<[(]+/, "", rest)
+
+            if (rest ~ /^fail(ed)?([^a-z0-9]|$)/) {
+                fail = 1
+            } else if (rest ~ /^pass(ed)?([^a-z0-9]|$)/) {
+                if (rest ~ /[^a-z0-9]fail([^a-z0-9]|$)/) unclear = 1
+                else pass = 1
+            } else if (rest ~ /(^|[^a-z0-9])(pass|fail)(ed)?([^a-z0-9]|$)/) {
+                unclear = 1
+            }
+        }
+        END {
+            if (unclear || pass == fail) print "ERROR"
+            else if (pass) print "PASS"
+            else print "FAIL"
+        }
+    ' "$1"
+}
+
 # Parse verdict from reviewer output
 # Expects output to contain "Verdict: PASS" or "Verdict: FAIL" (case-insensitive).
-# Output without a recognized verdict line is treated as ERROR.
+# Output that does not settle on one verdict is treated as ERROR (see _read_verdict).
 parse_verdict() {
     local exit_status=$1
     local output_file=$2
     local verdict_file=$3
+    local verdict
 
     if [ "$exit_status" -ne 0 ]; then
         echo "ERROR" > "$verdict_file"
@@ -329,12 +363,10 @@ parse_verdict() {
     elif [ ! -s "$output_file" ]; then
         echo "ERROR" > "$verdict_file"
         echo "Reviewer produced no output" > "$output_file"
-    elif grep -qi "Verdict:.*PASS" "$output_file"; then
-        echo "PASS" > "$verdict_file"
-    elif grep -qi "Verdict:.*FAIL" "$output_file"; then
-        echo "FAIL" > "$verdict_file"
+    elif verdict=$(_read_verdict "$output_file") && [[ "$verdict" == "PASS" || "$verdict" == "FAIL" ]]; then
+        echo "$verdict" > "$verdict_file"
     else
         echo "ERROR" > "$verdict_file"
-        echo "WARNING: Could not parse verdict from reviewer output" >> "$output_file"
+        echo "WARNING: Could not parse verdict from reviewer output (expected either \"Verdict: PASS\" or \"Verdict: FAIL\")" >> "$output_file"
     fi
 }
