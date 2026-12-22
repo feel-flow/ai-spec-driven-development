@@ -403,17 +403,20 @@ main_branch="develop"
 ls_remote_no_match=2 # git ls-remote --exit-code が「一致する ref がない」ときに返す値
 
 # detached HEAD と main_branch では何もしない
-current_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
+current_ref=$(git symbolic-ref --quiet HEAD 2>/dev/null) || exit 0
+current_branch=${current_ref#refs/heads/}
 [ "$current_branch" = "$main_branch" ] && exit 0
 
-# 一度 push したブランチだけ調べる（upstream が同じ名前のリモートブランチを指すか、追跡 ref が残っている）
+# 一度 push したブランチだけ調べる（upstream が同じ名前のリモートブランチを指すか、push 先の追跡 ref が残っている）
+remote=""
 if [ "$(git config "branch.$current_branch.merge")" = "refs/heads/$current_branch" ]; then
   remote=$(git config "branch.$current_branch.remote")
-elif git show-ref --verify --quiet "refs/remotes/origin/$current_branch"; then
-  remote="origin"
 else
-  exit 0
+  for r in "$(git for-each-ref --format='%(push:remotename)' "$current_ref")" origin; do
+    git show-ref --verify --quiet "refs/remotes/$r/$current_branch" && remote="$r" && break
+  done
 fi
+[ -n "$remote" ] || exit 0
 
 # push したブランチがリモートから消えていれば、マージ済みの可能性がある
 git ls-remote --exit-code --heads "$remote" "refs/heads/$current_branch" >/dev/null 2>&1

@@ -26,7 +26,9 @@ BEHIND_THRESHOLD="${BEHIND_THRESHOLD:-10}"
 LS_REMOTE_NO_MATCH=2
 
 # 現在のブランチを取得（Gitリポジトリでない場合と detached HEAD はスキップ）
-CURRENT_BRANCH=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
+# --short は、同じ名前のタグがあると heads/<名前> を返すので使わない
+CURRENT_REF=$(git symbolic-ref --quiet HEAD 2>/dev/null) || exit 0
+CURRENT_BRANCH=${CURRENT_REF#refs/heads/}
 
 # developブランチにいる場合はチェック不要
 if [ "$CURRENT_BRANCH" = "$MAIN_BRANCH" ]; then
@@ -43,12 +45,18 @@ timeout 5s git fetch origin "$MAIN_BRANCH" 2>/dev/null || true
 # push した形跡は次のどちらかで判断する。upstream があるだけでは足りない
 # （origin/develop から切ったブランチは、push 前でも upstream が origin/develop になる）。
 # - upstream が、このブランチと同じ名前のリモートブランチを指している
-# - このブランチの追跡 ref が手元に残っている（-u なしで push した場合）
+# - 設定上の push 先（pushRemote や pushDefault）か origin に、このブランチの追跡 ref が残っている
+#   （-u なしで push した場合）
 PUSHED_REMOTE=""
 if [ "$(git config "branch.$CURRENT_BRANCH.merge")" = "refs/heads/$CURRENT_BRANCH" ]; then
   PUSHED_REMOTE=$(git config "branch.$CURRENT_BRANCH.remote")
-elif git show-ref --verify --quiet "refs/remotes/origin/$CURRENT_BRANCH"; then
-  PUSHED_REMOTE="origin"
+else
+  for REMOTE in "$(git for-each-ref --format='%(push:remotename)' "$CURRENT_REF")" origin; do
+    if git show-ref --verify --quiet "refs/remotes/$REMOTE/$CURRENT_BRANCH"; then
+      PUSHED_REMOTE="$REMOTE"
+      break
+    fi
+  done
 fi
 
 LS_REMOTE_STATUS=0

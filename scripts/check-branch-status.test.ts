@@ -60,8 +60,8 @@ function makeFixture(): Fixture {
 }
 
 /** リモート側で直接消す（GitHub がマージ時に head を消すのと同じく、手元の追跡 ref は残る） */
-function deleteOnRemote(f: Fixture, branch: string): void {
-  f.git("--git-dir", f.remote, "update-ref", "-d", `refs/heads/${branch}`);
+function deleteOnRemote(f: Fixture, branch: string, remote = f.remote): void {
+  f.git("--git-dir", remote, "update-ref", "-d", `refs/heads/${branch}`);
 }
 
 /** develop を 2 コミット進めて元の位置へ戻る。BEHIND_BY_ONE を渡した hook は遅れを案内する */
@@ -159,6 +159,36 @@ describe("check-branch-status.sh: 警告する", () => {
     const f = makeFixture();
     f.git("switch", "-q", "-c", BRANCH, "--no-track");
     f.git("push", "-q", "origin", BRANCH);
+    deleteOnRemote(f, BRANCH);
+    expectDeletedWarning(f.runHook());
+  });
+
+  it("-u なしで origin 以外（remote.pushDefault）へ push したブランチが、そのリモートで削除された", () => {
+    const f = makeFixture();
+    const fork = join(f.work, "..", "fork.git");
+    f.git("init", "-q", "--bare", fork);
+    f.git("remote", "add", "fork", fork);
+    f.git("config", "remote.pushDefault", "fork");
+    f.git("switch", "-q", "-c", BRANCH, "--track", "origin/develop");
+    f.git("push", "-q", "fork", BRANCH);
+    expectSilent(f.runHook());
+    deleteOnRemote(f, BRANCH, fork);
+    expectDeletedWarning(f.runHook());
+  });
+
+  it("ローカルブランチを upstream にし、-u なしで push したブランチがリモートで削除された", () => {
+    const f = makeFixture();
+    f.git("switch", "-q", "-c", BRANCH, "--track", "develop");
+    f.git("push", "-q", "origin", BRANCH);
+    deleteOnRemote(f, BRANCH);
+    expectDeletedWarning(f.runHook());
+  });
+
+  it("同じ名前のタグがあっても、削除を見落とさない", () => {
+    const f = makeFixture();
+    f.git("switch", "-q", "-c", BRANCH);
+    f.git("push", "-q", "-u", "origin", BRANCH);
+    f.git("tag", BRANCH);
     deleteOnRemote(f, BRANCH);
     expectDeletedWarning(f.runHook());
   });
