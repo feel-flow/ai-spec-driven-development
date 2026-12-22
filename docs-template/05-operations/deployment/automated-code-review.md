@@ -66,7 +66,7 @@
 | Multi-CLI対応      | Claude Code、Codex、Gemini、Cursor の4 CLIを統合（Copilot はオプトイン） |
 | コスト最適化       | 固定料金/無料CLIを優先するコスト戦略を選択可能                           |
 | 優先度分類         | Critical / Important / Quality の3段階で問題を分類                       |
-| ブロック機能       | Criticalな問題があればコミットをブロック（方法1）                        |
+| ブロック機能       | Critical か Important の問題があればコミットをブロック（方法1）          |
 | スラッシュコマンド | `/code-review` で手動レビューも可能（方法1）                             |
 | スキップ機能       | 緊急時は `--no-verify` でスキップ可能（方法1）                           |
 
