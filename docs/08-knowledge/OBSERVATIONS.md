@@ -327,13 +327,14 @@ Review Response Policy の「失敗シナリオのない指摘は Suggestion」�
 
 ### OBS-020: `multi-review.sh --base <branch>` はローカルの ref を解決するため、fetch 済みでもローカル追跡ブランチが古いとレビュー範囲が黙って上位集合へ広がる
 
-| Kind | problem | Count | 1 |
-| First | 2026-09-07 | Last | 2026-09-07 |
+| Kind | problem | Count | 2 |
+| First | 2026-09-07 | Last | 2026-12-22 |
 | Status | active | Issue | なし |
 
 `--base develop` はリモート追跡ではなくローカルの `develop` を解決するため、`git fetch` だけしてローカル ref を更新していないと、既にマージ済みの他 PR の差分まで含めてレビューさせる。エラーにならず結果も返るので、レビュー観点が PR 外の差分へ分散していることに気づけない → 起動前に `git rev-parse --short develop origin/develop` の一致を確認する（または `--base origin/develop` を渡す）。
 
 - 2026-09-07: PR #522 のレビューでローカル `develop` が #519 マージ前で止まっており、PR 実差分 1 ファイル 7+46 行に対し 7 ファイル 114+82 行を対象にレビューさせた。出力に「`ci.yml` の新設」（#519 で既にマージ済み）が含まれていたことで気づき、ref を更新して再実行した（初回）
+- 2026-12-22: PR #656 で、レビューの深さを決める `scripts/review-level.sh` を引数なしで実行し、12 コミット古いローカルの `develop` と比べて、実差分 3 ファイル 24 行が 36 ファイル 1531 行と出た。`--base origin/develop` で測り直した。既定の比較先がローカルの `develop` なので、`multi-review.sh` 以外でも起きる
 
 ---
 
@@ -357,13 +358,14 @@ Review Response Policy の「失敗シナリオのない指摘は Suggestion」�
 
 | Kind | problem | Count | 3 |
 | First | 2026-09-07 | Last | 2026-12-22 |
-| Status | active | Issue | なし |
+| Status | mitigated | Issue | feel-flow/ai-spec-driven-development#655 |
 
 `mcp/vitest.config.ts` は `include` だけを指定し `testTimeout` を持たないため既定 5000ms。`tests/validate-frontmatter.test.ts` は各ケースで `spawnSync` により `validate-docs.mjs` を起動するので 1 ケースが数秒に達し、実行ごとに落ちるケースが入れ替わる → 赤を見たら落ちたケース名を 2 回の実行で比較し、変わるなら flaky と判定して回帰と切り分ける（同じケースが落ちるなら回帰）。恒久対策は `testTimeout` の引き上げか spawn 回数の削減で、`SKIP_QUALITY_GATE=1` での迂回は #517 が Actions を第二のゲートに据えた前提そのものを崩すので使わない。同型の症状は internal リポジトリの Issue でも追跡されている。
 
 - 2026-09-07: PR #519 後続の `ci.yml` コメント 1 行追加で push が 2 回中止。1 回目 2 件・2 回目 1 件と落ちるケースが変わり flaky と確定（いずれも `Test timed out in 5000ms`）。コメント 1 行のためにゲートを迂回する価値がないと判断し、当該コミットを取り下げた（初回）
 - 2026-09-14: PR #539 のレビュー修正 push で root の `export-toolkit-templates.test.ts`（symlink CLI、git+node を複数回 spawn）が 5110〜6396ms で既定 5s 超過。単体再実行は 1.6s。`{ timeout: 15_000 }` を付けてゲートを通した（ACE-539-2）
 - 2026-12-22: Issue #651 / PR #652。文書 1 行の push で root の `export-toolkit-templates.test.ts` の 1 件が 37358ms かかり、#580 で 20 秒へ上げた `testTimeout` を超えて push が止まった。負荷平均は 108（複数セッションが並行）で、単独の再実行では 20 件とも成功した。負荷が下がるのを待って push し直すまで約 12 分。`mcp/vitest.config.ts` は今も `testTimeout` が無く既定の 5 秒のまま。Count 3 で昇格を提案する（起票は承認待ち）
+- 2026-12-22: 状態移行（再発ではない）。Issue #655 / PR #656 が `26ac6ff` で develop に入り、`vitest.config.ts` と `mcp/vitest.config.ts` の `testTimeout` がどちらも 120 秒になったことを確認した。25 秒かかる一時テストは、変更前は両方の設定で時間切れ、変更後は両方で成功した
 
 ---
 
@@ -1142,13 +1144,14 @@ JSON として正しくても発火しない例は、目視でも品質ゲート
 
 ### OBS-075: ゲートを背景実行する呼び出しに前提の確認を同居させると、終了コードを正しく返していても exit-code guard が止める
 
-| Kind | problem | Count | 1 |
+| Kind | problem | Count | 2 |
 | First | 2026-12-22 | Last | 2026-12-22 |
 | Status | promoted | Issue | feel-flow/feelflow-plugins#3322 |
 
 背景実行では、一覧に無いコマンドがすべてゲートの起動とみなされ、確認の行が `gate-exit-swallowed` で止まる → 前提の確認は前景の別の呼び出しで済ませ、背景実行の本文はゲートの行と `rc=$?; echo "EXIT=$rc"; exit $rc` だけにする。
 
 - 2026-12-22: PR #649 の観測の送信で、`[ -z "$(git status --porcelain)" ] || { …; exit 1; }` をゲートの前に置いて止まった。確認を別の呼び出しに分ける 1 回のやり直しで済んだ（初回）。直す方針は Issue 列の開発元の Issue で決まっているため、新しい提案はしない
+- 2026-12-22: PR #656 の push 前に、負荷が下がるのを待つだけの繰り返し処理を背景実行し、ゲートを含まないのに `gate-exit-swallowed` で止まった。待たずに次の確認へ進んだので、やり直しは無い
 
 ---
 
@@ -1193,3 +1196,19 @@ JSON として正しくても発火しない例は、目視でも品質ゲート
 動作要件はスクリプトの中だけでなく、前提条件の節にも書かれている → 実装と同じコミットの前に、要件の表記（`Bash 4` など）で文書全体を検索して、一緒に直す。
 
 - 2026-12-22: Issue #651 / PR #652。`setup-github-labels.sh` を bash 3.2 で動くようにした後、マージ前の最終確認で `multi-cli-review-orchestration.md` の「Bash 4.0以上」が残っていると分かった。1 行の追加コミットで品質ゲートがもう 1 回必要になり、そのゲートが OBS-022 の時間切れに当たった（初回）
+
+---
+
+<a id="obs-079"></a>
+
+### OBS-079: 数分かかる計測を背景で走らせたまま Mac がスリープすると、所要時間が何倍にも延びて記録され、原因の切り分けと測り直しになる
+
+| Kind | problem | Count | 1 |
+| First | 2026-12-22 | Last | 2026-12-22 |
+| Status | active | Issue | なし |
+
+スリープ中も時計は進むので、処理が遅いのか止まっていたのかを結果だけでは区別できない → 計測の前に電源とふたの状態を確かめ、後でスリープの記録と実行時刻を突き合わせる。`pmset -g log` は 2 分以上かかることがあるため、出力はファイルに受けて背景で取る。
+
+- 2026-12-22: Issue #655 / PR #656。120 秒で止まるはずのテストが約 2040 秒と記録された。スリープの記録は 17:26 から 19:27 までに 15 回あり、`caffeinate -i` を付けた測り直しも 2013 秒になった。止まるまでの実時間は確かめられず、Vitest が報告した上限だけを根拠にした（初回）
+
+---
