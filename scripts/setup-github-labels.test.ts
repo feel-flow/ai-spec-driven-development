@@ -31,16 +31,19 @@ case "$1 $2" in
   "label list")
     shift 2
     limit=${GH_DEFAULT_LIMIT}
-    json=false
+    json=""
+    jq=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --limit) limit="$2"; shift ;;
-        --json) json=true; shift ;;
-        --jq) shift ;;
+        --json) json="$2"; shift ;;
+        --jq) jq="$2"; shift ;;
       esac
       shift
     done
-    if [ "$json" = false ]; then exit 0; fi
+    if [ -z "$json" ]; then exit 0; fi
+    # 名前を 1 行ずつ返すのは、この指定のときだけ（本物の gh は --jq が無いと JSON を返す）
+    if [ "$json $jq" != "name .[].name" ]; then echo "stub: unexpected: $json $jq" >&2; exit 99; fi
     if [ "$GH_STUB_LIST_FAILS" = 1 ]; then echo "stub: HTTP 403" >&2; exit 1; fi
     head -n "$limit" "$GH_STUB_DIR/labels.txt"
     ;;
@@ -121,7 +124,8 @@ describe.each(BASHES)("setup-github-labels.sh（%s）", (bash) => {
   });
 
   it("既存ラベルを取得できなければ、何も作らずに止まる", () => {
-    const r = runSetup(bash, ["major"], { listFails: true });
+    // 既存ラベルを渡すと、作成に進んでも重複エラーで止まり区別できない。0 件にして、進めば作成されるようにする
+    const r = runSetup(bash, [], { listFails: true });
     expect(r.output).toContain("既存のラベルを取得できませんでした");
     expect(r.created).toEqual([]);
     expect(r.status).toBe(1);
