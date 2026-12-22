@@ -106,7 +106,7 @@ describe('splitSections', () => {
     ['~~~ で始まる要約', 'summary: >-\n  ~~~ で始まるコード例'],
     ['``` で始まる行のある要約', 'summary: |\n  例\n  ```ts の例'],
     ['<!-- で始まる要約', 'summary: >-\n  <!-- 補足'],
-    ['## で始まる YAML のコメント', '## 設定\ntitle: x'],
+    ['2 行目が空行のときの要約', '\nsummary: >-\n  ~~~ で始まるコード例'],
   ])('front matter の中の %sは、本文の節の区切りに影響しない', (_label, meta) => {
     const front = `---\n${meta}\n---\n`;
     expect(splitSections(`${front}\n## A\n本文`)).toEqual([
@@ -115,8 +115,13 @@ describe('splitSections', () => {
     ]);
   });
 
-  it('区切り線の --- で始まる文書は、front matter とみなさず見出しで切る', () => {
-    expect(titles('---\n\n## A\n\n---\n\n## B')).toEqual(['', 'A', 'B']);
+  it.each([
+    ['区切り線で始まる文書', '---\n\n## A\n\n---\n\n## B'],
+    ['区切り線のすぐ下に本文がある文書', '---\ntext\n\n## A\n\n---\n\n## B'],
+    ['区切り線で始まり、コードブロックの中に --- がある文書', '---\n\n## A\n```yaml\n---\nx: 1\n---\n```\n\n## B'],
+    ['front matter を閉じる行に空白が付き、本文に区切り線がある文書', '---\ntitle: x\n--- \n\n## A\n\n---\n\n## B'],
+  ])('%sでも、見出しを落とさない', (_label, text) => {
+    expect(titles(text)).toEqual(['', 'A', 'B']);
   });
 
   it('単独の CR を含む行があっても、行の数え方がずれない', () => {
