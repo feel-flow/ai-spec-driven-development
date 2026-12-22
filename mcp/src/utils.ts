@@ -5,31 +5,37 @@
 import { MAX_FENCE_INDENT, MIN_FENCE_LENGTH } from './constants.js';
 import { SectionIndexEntry, Glossary } from './types.js';
 
-const FENCE_LINE = new RegExp(`^ {0,${MAX_FENCE_INDENT}}(\`{${MIN_FENCE_LENGTH},}|~{${MIN_FENCE_LENGTH},})(.*)$`);
+/** コードブロックの開始・終了の行。1: 行頭の空白とリスト記号、2: ブロックの記号、3: 残り */
+const FENCE_LINE = new RegExp(
+  `^( {0,${MAX_FENCE_INDENT}}(?:(?:[-*+]|\\d{1,9}[.)]) +)*)(\`{${MIN_FENCE_LENGTH},}|~{${MIN_FENCE_LENGTH},})(.*)$`
+);
+
+/** 開いているコードブロック。itemIndent は、リスト記号と同じ行で始まったときの項目の字下げ（文字）。それ以外は 0 */
+interface OpenFence { marker: string; itemIndent: number }
 
 /**
- * 1 行読んだ後に開いているコードブロックの開始記号を返す。ブロックの外なら null。
- * 引用とリストの入れ物は追わない。閉じ忘れや、リスト記号と同じ行で始まるブロックがあると、
- * 以後は次に対になる行（無ければ文書の末尾）までブロックの中とみなす。
+ * 1 行読んだ後に開いているコードブロックを返す。ブロックの外なら null。
+ * 引用は追わない。リストは、記号と同じ行で始まるブロックだけを追い、項目が終わればブロックも閉じる。
+ * それ以外の閉じ忘れは、文書の末尾までブロックの中とみなす。
  */
-const nextFence = (open: string | null, line: string): string | null => {
+const nextFence = (open: OpenFence | null, line: string): OpenFence | null => {
   const m = line.match(FENCE_LINE);
-  if (!m) return open;
-  const [, marker, rest] = m;
-  if (open) {
-    const closes = marker[0] === open[0] && marker.length >= open.length && !rest.trim();
+  const itemEnded = open !== null && line.trim() !== '' && line.search(/\S/) < open.itemIndent;
+  if (open && !itemEnded) {
+    const closes = m && !m[1].trim() && m[2][0] === open.marker[0] && m[2].length >= open.marker.length && !m[3].trim();
     return closes ? null : open;
   }
   // ` の開始行には、後ろに ` を書けない（```x``` は文中のコード）
-  return marker[0] === '`' && rest.includes('`') ? null : marker;
+  if (!m || (m[2][0] === '`' && m[3].includes('`'))) return null;
+  return { marker: m[2], itemIndent: m[1].trim() ? m[1].length : 0 };
 };
 
-/** Split markdown into level-2 heading sections. Lines inside fenced code blocks are not headings. */
+/** Markdown をレベル 2 の見出しで分ける。コードブロックの中の行は見出しとみなさない。 */
 export const splitSections = (markdown: string): SectionIndexEntry[] => {
   const lines = markdown.split(/\r?\n/);
   const sections: SectionIndexEntry[] = [];
   let current: { title: string; buf: string[] } = { title: '', buf: [] };
-  let fence: string | null = null;
+  let fence: OpenFence | null = null;
   for (const line of lines) {
     fence = nextFence(fence, line);
     if (!fence && line.startsWith('## ')) {

@@ -303,6 +303,7 @@ metrics:
 **実用上の指針**:
 
 - spec を書くときは必ず `docs/specs/spec-template.md` をコピーする（実テンプレが通る形になっている）。
+- 複数行の文字列に、字下げの数の指定（`>2` など）は付けない。3 実装とも記号そのものが値になる。
 - コア 7 文書は `tags` / `references` を使わない最小構成（§5.1 の最小雛形）から始めると warning が出ない。
 - 凝った YAML を書きたいときは、**当該フィールドを読む実装はどれか**（CI 用なら `validate-docs.mjs`、spec 索引生成なら `build-spec-index.mjs`、本リポジトリ自身の MCP サーバー実装まで踏み込むなら `mcp/src/utils.ts`）を確認してから書く。
 
